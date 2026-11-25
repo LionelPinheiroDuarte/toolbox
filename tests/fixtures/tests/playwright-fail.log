@@ -1,0 +1,45 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › tests/nav.spec.js:3:3 › navigation › shows the projects (13ms)
+  ✘  2 [chromium] › tests/nav.spec.js:4:3 › navigation › switches to French (14ms)
+  ✘  3 [chromium] › tests/nav.spec.js:6:1 › footer has the year (20ms)
+  -  4 [chromium] › tests/nav.spec.js:7:6 › later
+
+
+  1) [chromium] › tests/nav.spec.js:4:3 › navigation › switches to French ──────────────────────────
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"fr"[39m
+    Received: [31m"en"[39m
+
+      2 | test.describe('navigation', () => {
+      3 |   test('shows the projects', async () => { expect(1).toBe(1); });
+    > 4 |   test('switches to French', async () => { expect('en').toBe('fr'); });
+        |                                                         ^
+      5 | });
+      6 | test('footer has the year', async () => { expect(2026).toBe(2025); });
+      7 | test.skip('later', async () => {});
+        at /home/user/project/tests/nav.spec.js:4:57
+
+  2) [chromium] › tests/nav.spec.js:6:1 › footer has the year ──────────────────────────────────────
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m2025[39m
+    Received: [31m2026[39m
+
+      4 |   test('switches to French', async () => { expect('en').toBe('fr'); });
+      5 | });
+    > 6 | test('footer has the year', async () => { expect(2026).toBe(2025); });
+        |                                                        ^
+      7 | test.skip('later', async () => {});
+      8 |
+        at /home/user/project/tests/nav.spec.js:6:56
+
+  2 failed
+    [chromium] › tests/nav.spec.js:4:3 › navigation › switches to French ───────────────────────────
+    [chromium] › tests/nav.spec.js:6:1 › footer has the year ───────────────────────────────────────
+  1 skipped
+  1 passed (1.6s)

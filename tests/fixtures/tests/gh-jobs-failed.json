@@ -1,0 +1,16 @@
+{
+ "conclusion": "failure",
+ "jobs": [
+  {
+   "completedAt": "2026-11-19T15:16:36Z",
+   "conclusion": "failure",
+   "databaseId": 135661228954,
+   "name": "Lint \u00b7 Typecheck \u00b7 Test",
+   "startedAt": "2026-11-19T15:16:34Z",
+   "status": "completed",
+   "steps": [],
+   "url": "https://github.com/owner/demo/actions/runs/44552942151/job/135661228954"
+  }
+ ],
+ "status": "completed"
+}

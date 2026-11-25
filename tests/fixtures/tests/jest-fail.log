@@ -1,0 +1,41 @@
+FAIL ./album.test.js
+  ● AlbumScreen › renames an album
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Albums"
+    Received: "Album"
+
+      1 | describe('AlbumScreen', () => {
+      2 |   test('opens an album', () => { expect(1).toBe(1); });
+    > 3 |   test('renames an album', () => { expect('Album').toBe('Albums'); });
+        |                                                    ^
+      4 |   test('deletes after confirm', () => { expect([1, 2]).toHaveLength(3); });
+      5 |   test.skip('shares an album', () => {});
+      6 | });
+
+      at Object.toBe (album.test.js:3:52)
+
+  ● AlbumScreen › deletes after confirm
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 3
+    Received length: 2
+    Received array:  [1, 2]
+
+      2 |   test('opens an album', () => { expect(1).toBe(1); });
+      3 |   test('renames an album', () => { expect('Album').toBe('Albums'); });
+    > 4 |   test('deletes after confirm', () => { expect([1, 2]).toHaveLength(3); });
+        |                                                        ^
+      5 |   test.skip('shares an album', () => {});
+      6 | });
+      7 |
+
+      at Object.toHaveLength (album.test.js:4:56)
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       2 failed, 1 skipped, 3 passed, 6 total
+Snapshots:   0 total
+Time:        1.153 s
+Ran all test suites.

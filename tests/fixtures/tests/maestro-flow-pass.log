@@ -1,0 +1,35 @@
+Success
+Running on emulator-5554
+ > Flow 02b Review measurement steppers
+Run ../subflows/seed-demo.yaml...
+  Run launch.yaml...
+    Open exp+bapix://expo-development-client/?url=${METRO_URL}&disableOnboarding=1&__expo_disable_fab=1&__expo_disable_auto_launch=1... COMPLETED
+    Assert that "Nouvel album" is visible... COMPLETED
+  Run launch.yaml... COMPLETED
+  Assert that "Mes albums" is visible... COMPLETED
+  Assert that "Créez votre premier album" is visible... COMPLETED
+  Scrolling DOWN until "Dev : base de données" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+  Tap on "Dev : base de données"... COMPLETED
+  Tap on "Créer un album avec séances"... COMPLETED
+  Press back... COMPLETED
+  Assert that ".*3 séances.*" is visible... COMPLETED
+Run ../subflows/seed-demo.yaml... COMPLETED
+Scrolling DOWN until "Dev : base de données" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on "Dev : base de données"... COMPLETED
+Tap on "Créer une séance interrompue"... COMPLETED
+Press back... COMPLETED
+Scrolling DOWN until "Réviser" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on "Réviser"... COMPLETED
+Scrolling DOWN until "Mensurations de la séance" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+Scrolling DOWN until "Optionnel. Valeurs reprises de la dernière séance de l’album.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Scrolling DOWN until "Poids \(kg\), repris du .*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering enabled... COMPLETED
+Assert that "Poids, unités, .*" is visible... COMPLETED
+Assert that "Touchez une partie de la valeur.*" is visible... COMPLETED
+Tap on "Poids : plus 1 kilogramme"... COMPLETED
+Assert that "Poids \(kg\), repris du .*" is not visible... COMPLETED
+Tap on "Poids, dixièmes, .*"... COMPLETED
+Tap on "Poids : plus 0,1 kilogramme"... COMPLETED
+Assert that "Poids, dixièmes, .*" is visible... COMPLETED
+Scrolling DOWN until "Enregistrer la séance" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Tap on "Enregistrer la séance"... COMPLETED
+Assert that "Séance enregistrée" is visible... COMPLETED

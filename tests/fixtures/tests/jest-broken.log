@@ -1,0 +1,73 @@
+FAIL ./broken.test.js
+  ● Test suite failed to run
+
+    Jest encountered an unexpected token
+
+    Jest failed to parse a file. This happens e.g. when your code or its dependencies use non-standard JavaScript syntax, or when Jest is not configured to support such syntax.
+
+    Out of the box Jest supports Babel, which will be used to transform your files into valid JS based on your Babel configuration.
+
+    By default "node_modules" folder is ignored by transformers.
+
+    Here's what you can do:
+     • If you are trying to use TypeScript, see https://jestjs.io/docs/getting-started#using-typescript
+     • To have some of your "node_modules" files transformed, you can specify a custom "transformIgnorePatterns" in your config.
+     • If you need a custom transformation, specify a "transform" option in your config.
+     • If you simply want to mock your non-JS modules (e.g. binary assets) you can stub them out with the "moduleNameMapper" config option.
+
+    You'll find more details and examples of these config options in the docs:
+    https://jestjs.io/docs/configuration
+    For information about custom transformations, see:
+    https://jestjs.io/docs/code-transformation
+
+    Details:
+
+    SyntaxError: /home/user/project/broken.test.js: Unexpected token (1:10)
+
+    > 1 | const x = ;
+        |           ^
+      2 |
+
+      at constructor (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parse-error.ts:96:45)
+      at Parser.toParseError [as raise] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/tokenizer/index.ts:1509:19)
+      at Parser.raise [as unexpected] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/tokenizer/index.ts:1549:16)
+      at Parser.unexpected [as parseExprAtom] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:1415:22)
+      at Parser.parseExprAtom [as parseExprSubscripts] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:772:23)
+      at Parser.parseExprSubscripts [as parseUpdate] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:751:21)
+      at Parser.parseUpdate [as parseMaybeUnary] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:713:23)
+      at Parser.parseMaybeUnary [as parseMaybeUnaryOrPrivate] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:427:14)
+      at Parser.parseMaybeUnaryOrPrivate [as parseExprOps] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:439:23)
+      at Parser.parseExprOps [as parseMaybeConditional] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:394:23)
+      at Parser.parseMaybeConditional [as parseMaybeAssign] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:302:21)
+      at parseMaybeAssign (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:258:12)
+      at Parser.callback [as allowInAnd] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:3259:16)
+      at Parser.allowInAnd [as parseMaybeAssignAllowIn] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/expression.ts:257:17)
+      at Parser.parseMaybeAssignAllowIn [as parseVar] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:1609:18)
+      at Parser.parseVar [as parseVarStatement] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:1271:10)
+      at Parser.parseVarStatement [as parseStatementContent] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:615:21)
+      at Parser.parseStatementContent [as parseStatementLike] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:485:17)
+      at Parser.parseStatementLike [as parseModuleItem] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:422:17)
+      at Parser.parseModuleItem [as parseBlockOrModuleBlockBody] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:1465:16)
+      at Parser.parseBlockOrModuleBlockBody [as parseBlockBody] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:1439:10)
+      at Parser.parseBlockBody [as parseProgram] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:232:10)
+      at Parser.parseProgram [as parseTopLevel] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/statement.ts:206:25)
+      at Parser.parseTopLevel [as parse] (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/parser/index.ts:83:25)
+      at parse (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/parser/src/index.ts:86:38)
+      at parser (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/core/src/parser/index.ts:29:19)
+          at parser.next (<anonymous>)
+      at normalizeFile (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/core/src/transformation/normalize-file.ts:49:24)
+          at normalizeFile.next (<anonymous>)
+      at run (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/core/src/transformation/index.ts:41:36)
+          at run.next (<anonymous>)
+      at transform (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/core/src/transform.ts:29:20)
+          at transform.next (<anonymous>)
+      at evaluateSync (../../../../../../../home/user/repos/github/bapix/node_modules/gensync/index.js:251:28)
+      at sync (../../../../../../../home/user/repos/github/bapix/node_modules/gensync/index.js:89:14)
+      at fn (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/core/src/errors/rewrite-stack-trace.ts:99:14)
+      at transformSync (../../../../../../../home/user/repos/github/bapix/node_modules/@babel/core/src/transform.ts:66:52)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.635 s
+Ran all test suites matching broken.test.js.

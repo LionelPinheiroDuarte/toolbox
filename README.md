@@ -12,6 +12,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 | [`x notes`](x/commands/notes/README.md) | Show, edit or browse (fzf) journal notes and the task file |
 | [`x repos`](x/commands/repos/README.md) | Clone, pull or push my GitHub repos — one or all |
 | [`x claude`](x/commands/claude/README.md) | tmux popups around Claude Code: one session per project (`projects`), the files it edited and its diff (`edits`) |
+| [`x tests`](x/commands/tests/README.md) | Test runs (Jest, pytest, Maestro, Playwright), mine and Claude's, on a live timeline in a tmux popup: start, end, results, failed tests |
 | [`x keys`](x/commands/keys/README.md) | List my tmux shortcuts, read from the `bind -N` notes in `~/.tmux.conf` |
 | [`x sync`](x/commands/sync/README.md) | Sync Claude memory, skills, journal notes and CV project to Nextcloud |
 | `x setup` | Clone dotfiles and run the full Ansible playbook (`--short` for user-level only) |
@@ -24,7 +25,8 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 - pip
 - `batcat` (for `x notes`), `fzf` >= 0.66 (for `x notes --browse`, `x claude`) and `gio` (for `x notes --browse`)
 - `gh` CLI (for `x repos clone`)
-- `tmux` >= 3.1 (for `x keys`, `x claude`)
+- `tmux` >= 3.1 (for `x keys`, `x claude`, and the `x tests` popup's log and rerun windows)
+- Textual, the `tui` extra (for the `x tests` popup): `pipx install 'toolbox[tui] @ git+…'`
 - `OPENROUTER_API_KEY` env variable (for `x wtf`)
 - Nextcloud account + app password (for `x sync`)
 - `ansible-core` + `git` (for `x setup`)
@@ -79,6 +81,16 @@ toolbox/
 │   │   ├── repos/
 │   │   │   ├── __init__.py
 │   │   │   └── README.md
+│   │   ├── tests/
+│   │   │   ├── __init__.py
+│   │   │   ├── track.py       # the wrapper: runs and records a command
+│   │   │   ├── runs.py        # the run records on disk
+│   │   │   ├── parse.py       # what each tool printed, read back
+│   │   │   ├── table.py       # x tests list
+│   │   │   ├── timeline.py    # the timeline's geometry
+│   │   │   ├── ci.py          # GitHub Actions runs, via gh, cached
+│   │   │   ├── app.py         # the popup (Textual)
+│   │   │   └── README.md
 │   │   ├── sync/
 │   │   │   ├── __init__.py
 │   │   │   └── README.md
@@ -95,7 +107,8 @@ toolbox/
 ├── assets/
 │   ├── notes.gif
 │   └── sync.gif
-├── tests/                     # pytest
+├── docs/features/             # feature briefs
+├── tests/                     # pytest (fixtures/: real tool logs)
 ├── pyproject.toml
 └── README.md
 ```
@@ -112,6 +125,7 @@ toolbox/
 - [x] `x sync` — sync Claude memory, skills, journal notes and CV project to Nextcloud
 - [x] `x setup` — provision a new machine from dotfiles + Ansible
 - [x] Gruvbox Dark color formatting
+- [x] `x tests` — popup of the test runs, local and CI, on a live timeline ([brief](docs/features/tests-popup.md))
 - [ ] `x history` — browse past errors
 - [x] `install.sh` — one-line installation script
 

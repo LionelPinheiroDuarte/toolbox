@@ -1,0 +1,156 @@
+{
+ "conclusion": "success",
+ "jobs": [
+  {
+   "completedAt": "2026-11-18T12:28:32Z",
+   "conclusion": "success",
+   "databaseId": 134801457081,
+   "name": "Already checked?",
+   "startedAt": "2026-11-18T12:28:20Z",
+   "status": "completed",
+   "steps": [
+    {
+     "completedAt": "2026-11-18T12:28:23Z",
+     "conclusion": "success",
+     "name": "Set up job",
+     "number": 1,
+     "startedAt": "2026-11-18T12:28:20Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:28:29Z",
+     "conclusion": "success",
+     "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+     "number": 2,
+     "startedAt": "2026-11-18T12:28:23Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:28:29Z",
+     "conclusion": "success",
+     "name": "Run scripts/ci-already-checked",
+     "number": 3,
+     "startedAt": "2026-11-18T12:28:29Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:28:29Z",
+     "conclusion": "success",
+     "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+     "number": 6,
+     "startedAt": "2026-11-18T12:28:29Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:28:29Z",
+     "conclusion": "success",
+     "name": "Complete job",
+     "number": 7,
+     "startedAt": "2026-11-18T12:28:29Z",
+     "status": "completed"
+    }
+   ],
+   "url": "https://github.com/owner/demo/actions/runs/44304216147/job/134801457081"
+  },
+  {
+   "completedAt": "2026-11-18T12:33:51Z",
+   "conclusion": "success",
+   "databaseId": 134801596117,
+   "name": "Lint \u00b7 Typecheck \u00b7 Test",
+   "startedAt": "2026-11-18T12:28:34Z",
+   "status": "completed",
+   "steps": [
+    {
+     "completedAt": "2026-11-18T12:28:36Z",
+     "conclusion": "success",
+     "name": "Set up job",
+     "number": 1,
+     "startedAt": "2026-11-18T12:28:35Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:28:38Z",
+     "conclusion": "success",
+     "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+     "number": 2,
+     "startedAt": "2026-11-18T12:28:36Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:28:43Z",
+     "conclusion": "success",
+     "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+     "number": 3,
+     "startedAt": "2026-11-18T12:28:38Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:29:25Z",
+     "conclusion": "success",
+     "name": "Install dependencies",
+     "number": 4,
+     "startedAt": "2026-11-18T12:28:43Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:30:10Z",
+     "conclusion": "success",
+     "name": "Lint",
+     "number": 5,
+     "startedAt": "2026-11-18T12:29:25Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:30:20Z",
+     "conclusion": "success",
+     "name": "Format",
+     "number": 6,
+     "startedAt": "2026-11-18T12:30:10Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:30:30Z",
+     "conclusion": "success",
+     "name": "Typecheck",
+     "number": 7,
+     "startedAt": "2026-11-18T12:30:20Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:33:47Z",
+     "conclusion": "success",
+     "name": "Unit tests",
+     "number": 8,
+     "startedAt": "2026-11-18T12:30:30Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:33:47Z",
+     "conclusion": "success",
+     "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+     "number": 15,
+     "startedAt": "2026-11-18T12:33:47Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:33:47Z",
+     "conclusion": "success",
+     "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+     "number": 16,
+     "startedAt": "2026-11-18T12:33:47Z",
+     "status": "completed"
+    },
+    {
+     "completedAt": "2026-11-18T12:33:47Z",
+     "conclusion": "success",
+     "name": "Complete job",
+     "number": 17,
+     "startedAt": "2026-11-18T12:33:47Z",
+     "status": "completed"
+    }
+   ],
+   "url": "https://github.com/owner/demo/actions/runs/44304216147/job/134801596117"
+  }
+ ],
+ "status": "completed"
+}
