@@ -73,6 +73,9 @@ Maestro call), for want of a real log to test against.
 
 ## Not covered
 
-- Runs that do not go through the wrapper. Slice 2 brings a Claude Code hook that wraps Claude's
-  test commands, and shell functions in my dotfiles that wrap mine.
+- Runs that do not go through the wrapper. Claude's go through it via the
+  [`track-tests`](https://github.com/LionelPinheiroDuarte/agents/tree/main/hooks/track-tests) hook,
+  and mine via shell functions in my dotfiles' `.bashrc` (`npx`, `npm`, `uv`, `pytest`, `maestro`).
+  Not covered: `python -m pytest` and `scripts/e2e` typed by hand, and commands run by a
+  non-interactive script.
 - `--watch` runs: they never end.

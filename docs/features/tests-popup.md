@@ -1,6 +1,6 @@
 # x tests: a popup for the test runs in progress
 
-**Status:** slice 1 done on `feat/tests-track` (not merged yet). Decided 2026-11-25 in a grill-me session.
+**Status:** slices 1 and 2 done, not merged yet: toolbox `feat/tests-track`, agents and dotfiles `feat/track-tests`. Decided 2026-11-25 in a grill-me session.
 
 ## Goal
 
@@ -21,7 +21,8 @@ passed, and which tests failed. That works whether I start the run or Claude doe
 | 7 | Timeline scale | A sliding window ending at "now", 1 h by default; `+`/`-` zoom through 15 min, 1 h, 3 h and 24 h. A bar is always at least one cell wide. Runs out of the window keep their row, with `◂ 13:02` |
 | 8 | Actions | `enter` log · `o` open the CI run in the browser · `x` stop (`SIGINT` to the local process group, `gh run cancel`) · `r` rerun (the same command in a tmux window, `gh run rerun --failed`) · `/` filter · `tab` Local / CI / All. Rerunning CI (it costs Actions minutes) and stopping a run Claude started both ask for confirmation |
 | 9 | Packaging | Textual as an optional extra, `toolbox[tui]`, imported only by `x tests`. Without it, `x tests` says how to install it and exits |
-| 10 | Claude hook | `agents/hooks/track-tests`, `PreToolUse` on `Bash`. It wraps `npx jest`, `npm test`, `npm run test*`, `jest`, `maestro test`, `pytest`, `python -m pytest`, `npx playwright test`, at the start of the command or after `cd … &&`. It leaves alone commands already wrapped, `--watch`, and anything with a pipe or a `;`: missing a run is better than breaking one of Claude's commands. It never fails and never prints |
+| 10 | Claude hook | `agents/hooks/track-tests`, `PreToolUse` on `Bash`. It inserts `x tests track -- ` in front of the test command, in command position only, and leaves the rest of the command byte for byte. It never wraps inside quotes, `$(…)`, backticks or a heredoc, and leaves alone `--watch` and commands already wrapped. Pipes and `;` are kept, not skipped: the first plan skipped them, but 92% of Claude's past test commands had a pipe (`… 2>&1 \| grep Tests:`), and the wrapper is transparent to them. It never fails and never prints |
+| 10b | Permissions | The hook returns no permission decision, so Claude Code checks its rules against the wrapped command. Each allow rule on a test command gets its wrapped twin (`Bash(npx jest *)` → `Bash(x tests track -- npx jest *)`), never a broad `Bash(x tests track *)` |
 
 ### Mock-up
 
