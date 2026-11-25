@@ -1,0 +1,103 @@
+e2e --changed: 6 file(s) changed since 22925fd
+  app/settings.tsx -> 06a-settings-pro 06b-paywall-free 06c-export 06d-import 06e-import-damaged 06f-import-replace 07a-settings-capture 07b-capture-layout 07c-settings-info (through app/settings.tsx)
+  docs/features/07c-settings-version.md -> none (not in the app)
+  e2e/flows/07c-settings-info.yaml -> 07c-settings-info (the flow itself)
+  src/i18n/en.json -> none (keys added only)
+  src/i18n/fr.json -> none (keys added only)
+  src/settings/settingsVersion.test.tsx -> none (test code)
+e2e --changed: 9 of 23 flows
+e2e: text size 1.0, 9 of 9 flows: 06a-settings-pro.yaml 06b-paywall-free.yaml 06c-export.yaml 06d-import.yaml 06e-import-damaged.yaml 06f-import-replace.yaml 07a-settings-capture.yaml 07b-capture-layout.yaml 07c-settings-info.yaml
+e2e: text size 2.0, 8 of 9 flows: 06a-settings-pro.yaml 06b-paywall-free.yaml 06c-export.yaml 06d-import.yaml 06e-import-damaged.yaml 07a-settings-capture.yaml 07b-capture-layout.yaml 07c-settings-info.yaml
+e2e/fixtures/backup-2albums.zip: 1 file pushed, 0 skipped. 60.6 MB/s (10616 bytes in 0.000s)
+e2e/fixtures/backup-missing-photo.zip: 1 file pushed, 0 skipped. 7.2 MB/s (2236 bytes in 0.000s)
+e2e/fixtures/not-a-backup.zip: 1 file pushed, 0 skipped. 0.6 MB/s (160 bytes in 0.000s)
+e2e: logs in /home/user/.cache/bapix-e2e/20261118-112102 (progress: tail -f /home/user/.cache/bapix-e2e/latest/progress)
+1/17 06a-settings-pro 1.0 running (attempt 1, pass at 0m02s)
+1/17 06a-settings-pro 1.0 PASS 1m40s
+2/17 06b-paywall-free 1.0 running (attempt 1, pass at 1m43s)
+2/17 06b-paywall-free 1.0 PASS 1m25s
+3/17 06c-export 1.0 running (attempt 1, pass at 3m08s)
+3/17 06c-export 1.0 PASS 1m53s
+4/17 06d-import 1.0 running (attempt 1, pass at 5m02s)
+4/17 06d-import 1.0 PASS 2m05s
+5/17 06e-import-damaged 1.0 running (attempt 1, pass at 7m08s)
+5/17 06e-import-damaged 1.0 FAIL 3m18s /home/user/.cache/bapix-e2e/20261118-112102/05-06e-import-damaged@1.0.1.log
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/user/.maestro/tests/2026-11-18_112810
+╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                                                                                │
+│   Debug tests faster by easy access to test recordings, maestro logs, screenshots, and more.   │
+│                                                                                                │
+│   Run your flows on Maestro Cloud:                                                             │
+│   maestro cloud app_file flows_folder/                                                         │
+│                                                                                                │
+╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+6/17 06f-import-replace 1.0 running (attempt 1, pass at 10m26s)
+6/17 06f-import-replace 1.0 PASS 2m24s
+7/17 07a-settings-capture 1.0 running (attempt 1, pass at 12m51s)
+7/17 07a-settings-capture 1.0 PASS 1m33s
+8/17 07b-capture-layout 1.0 running (attempt 1, pass at 14m25s)
+8/17 07b-capture-layout 1.0 PASS 3m06s
+9/17 07c-settings-info 1.0 running (attempt 1, pass at 17m31s)
+9/17 07c-settings-info 1.0 PASS 1m17s
+10/17 06a-settings-pro 2.0 running (attempt 1, pass at 18m49s)
+10/17 06a-settings-pro 2.0 PASS 2m22s
+11/17 06b-paywall-free 2.0 running (attempt 1, pass at 21m11s)
+11/17 06b-paywall-free 2.0 PASS 1m51s
+12/17 06c-export 2.0 running (attempt 1, pass at 23m02s)
+12/17 06c-export 2.0 PASS 2m20s
+13/17 06d-import 2.0 running (attempt 1, pass at 25m22s)
+13/17 06d-import 2.0 PASS 2m49s
+14/17 06e-import-damaged 2.0 running (attempt 1, pass at 28m11s)
+14/17 06e-import-damaged 2.0 PASS 3m02s
+15/17 07a-settings-capture 2.0 running (attempt 1, pass at 31m13s)
+15/17 07a-settings-capture 2.0 FAIL 1m31s /home/user/.cache/bapix-e2e/20261118-112102/15-07a-settings-capture@2.0.1.log
+Assert that "3 s", id: countdown-value is visible... COMPLETED
+Tap on id: countdown-increase... COMPLETED
+Tap on id: countdown-increase... COMPLETED
+Assert that "5 s", id: countdown-value is visible... COMPLETED
+Scrolling DOWN until "Silhouette guide" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Assert that "Silhouette guide" is visible... COMPLETED
+Tap on "Silhouette guide"... COMPLETED
+Assert that "Silhouette guide" is visible... COMPLETED
+Stop ${APP_ID}... COMPLETED
+Run ../subflows/launch.yaml...
+  Open exp+bapix://expo-development-client/?url=${METRO_URL}&disableOnboarding=1&__expo_disable_fab=1&__expo_disable_auto_launch=1... COMPLETED
+  Assert that "Nouvel album" is visible...
+==== Debug output (logs & screenshots) ====
+
+/home/user/.maestro/tests/2026-11-18_115216
+16/17 07b-capture-layout 2.0 running (attempt 1, pass at 32m44s)
+16/17 07b-capture-layout 2.0 PASS 1m45s
+17/17 07c-settings-info 2.0 running (attempt 1, pass at 34m29s)
+DEVICE LOST 07c-settings-info 2.0 (attempt 1)
+e2e: waiting up to 120s for the phone (plug the cable back or re-enable wireless debugging)
+e2e: phone back on adb as emulator-5554
+e2e: font_scale on the phone: 2.0
+17/17 07c-settings-info 2.0 running (attempt 2, pass at 34m37s)
+17/17 07c-settings-info 2.0 PASS 1m51s
+e2e: font_scale on the phone: 1.0
+
+e2e: summary (36m29s)
+PASS 06a-settings-pro 1.0
+PASS 06b-paywall-free 1.0
+PASS 06c-export 1.0
+PASS 06d-import 1.0
+FAIL 06e-import-damaged 1.0 /home/user/.cache/bapix-e2e/20261118-112102/05-06e-import-damaged@1.0.1.log
+PASS 06f-import-replace 1.0
+PASS 07a-settings-capture 1.0
+PASS 07b-capture-layout 1.0
+PASS 07c-settings-info 1.0
+PASS 06a-settings-pro 2.0
+PASS 06b-paywall-free 2.0
+PASS 06c-export 2.0
+PASS 06d-import 2.0
+PASS 06e-import-damaged 2.0
+FAIL 07a-settings-capture 2.0 /home/user/.cache/bapix-e2e/20261118-112102/15-07a-settings-capture@2.0.1.log
+PASS 07b-capture-layout 2.0
+PASS 07c-settings-info 2.0

@@ -1,0 +1,49 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/user/project
+plugins: anyio-4.14.1
+collected 6 items
+
+tests/test_signup.py .F.FsE                                              [100%]
+
+==================================== ERRORS ====================================
+___________________ ERROR at setup of test_error_in_fixture ____________________
+file /home/user/project/tests/test_signup.py, line 17
+  def test_error_in_fixture(missing_fixture):
+E       fixture 'missing_fixture' not found
+>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/home/user/project/tests/test_signup.py:17
+=================================== FAILURES ===================================
+___________________________ test_rejects_a_duplicate ___________________________
+
+    def test_rejects_a_duplicate():
+>       assert 1 == 2
+E       assert 1 == 2
+
+tests/test_signup.py:7: AssertionError
+________________________________ test_limits[2] ________________________________
+
+n = 2
+
+    @pytest.mark.parametrize("n", [1, 2])
+    def test_limits(n):
+>       assert n < 2
+E       assert 2 < 2
+
+tests/test_signup.py:11: AssertionError
+=============================== warnings summary ===============================
+../../../../../../../home/user/.local/share/pipx/venvs/toolbox/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /home/user/.local/share/pipx/venvs/toolbox/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_signup.py::test_rejects_a_duplicate - assert 1 == 2
+FAILED tests/test_signup.py::test_limits[2] - assert 2 < 2
+ERROR tests/test_signup.py::test_error_in_fixture
+========== 2 failed, 2 passed, 1 skipped, 1 warning, 1 error in 0.04s ==========

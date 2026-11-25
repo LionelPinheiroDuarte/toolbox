@@ -1,0 +1,43 @@
+[1m[2mDetermining test suites to run...[22m[22m[999D[K[999D[K[0m[7m[1m[31m FAIL [39m[22m[27m[0m [2m./[22m[1malbum.test.js[22m
+[1m[31m  [1m● [22m[1mAlbumScreen › renames an album[39m[22m
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"Album[7ms[27m"[39m
+    Received: [31m"Album"[39m
+
+[2m    [0m [90m 1 |[39m describe([32m'AlbumScreen'[39m[33m,[39m () [33m=>[39m {[22m
+[2m     [90m 2 |[39m   test([32m'opens an album'[39m[33m,[39m () [33m=>[39m { expect([35m1[39m)[33m.[39mtoBe([35m1[39m)[33m;[39m })[33m;[39m[22m
+[2m    [31m[1m>[22m[2m[39m[90m 3 |[39m   test([32m'renames an album'[39m[33m,[39m () [33m=>[39m { expect([32m'Album'[39m)[33m.[39mtoBe([32m'Albums'[39m)[33m;[39m })[33m;[39m[22m
+[2m     [90m   |[39m                                                    [31m[1m^[22m[2m[39m[22m
+[2m     [90m 4 |[39m   test([32m'deletes after confirm'[39m[33m,[39m () [33m=>[39m { expect([[35m1[39m[33m,[39m [35m2[39m])[33m.[39mtoHaveLength([35m3[39m)[33m;[39m })[33m;[39m[22m
+[2m     [90m 5 |[39m   test[33m.[39mskip([32m'shares an album'[39m[33m,[39m () [33m=>[39m {})[33m;[39m[22m
+[2m     [90m 6 |[39m })[33m;[39m[0m[22m
+
+[2m      [2mat Object.toBe ([22m[2m[0m[36malbum.test.js[39m[0m[2m:3:52)[22m[2m[22m
+
+[1m[31m  [1m● [22m[1mAlbumScreen › deletes after confirm[39m[22m
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoHaveLength[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected length: [32m3[39m
+    Received length: [31m2[39m
+    Received array:  [31m[1, 2][39m
+
+[2m    [0m [90m 2 |[39m   test([32m'opens an album'[39m[33m,[39m () [33m=>[39m { expect([35m1[39m)[33m.[39mtoBe([35m1[39m)[33m;[39m })[33m;[39m[22m
+[2m     [90m 3 |[39m   test([32m'renames an album'[39m[33m,[39m () [33m=>[39m { expect([32m'Album'[39m)[33m.[39mtoBe([32m'Albums'[39m)[33m;[39m })[33m;[39m[22m
+[2m    [31m[1m>[22m[2m[39m[90m 4 |[39m   test([32m'deletes after confirm'[39m[33m,[39m () [33m=>[39m { expect([[35m1[39m[33m,[39m [35m2[39m])[33m.[39mtoHaveLength([35m3[39m)[33m;[39m })[33m;[39m[22m
+[2m     [90m   |[39m                                                        [31m[1m^[22m[2m[39m[22m
+[2m     [90m 5 |[39m   test[33m.[39mskip([32m'shares an album'[39m[33m,[39m () [33m=>[39m {})[33m;[39m[22m
+[2m     [90m 6 |[39m })[33m;[39m[22m
+[2m     [90m 7 |[39m[0m[22m
+
+[2m      [2mat Object.toHaveLength ([22m[2m[0m[36malbum.test.js[39m[0m[2m:4:56)[22m[2m[22m
+
+[?2026h[?2026l[999D[K
+[1mTest Suites: [22m[1m[31m1 failed[39m[22m, [1m[32m1 passed[39m[22m, 2 total
+[1mTests:       [22m[1m[31m2 failed[39m[22m, [1m[33m1 skipped[39m[22m, [1m[32m3 passed[39m[22m, 6 total
+[1mSnapshots:   [22m0 total
+[1mTime:[22m        0.477 s, estimated 1 s
+[2mRan all test suites[22m[2m.[22m
+[?2026h[?2026l
