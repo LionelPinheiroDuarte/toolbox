@@ -3,8 +3,9 @@
 **What it does:** records every test run (Jest, pytest, Maestro, Playwright): when it started and
 ended, its exit code, who started it (me or Claude), its full log, and what it found (passed and
 failed counts, the names of the failed tests). `x tests` shows them live on a timeline, in a tmux
-popup (`prefix+t` in my [dotfiles](https://github.com/LionelPinheiroDuarte/dotfiles)). CI runs come
-next; see the [brief](../../../docs/features/tests-popup.md).
+popup (`prefix+t` in my [dotfiles](https://github.com/LionelPinheiroDuarte/dotfiles)), next to the
+GitHub Actions runs of my repos. See the [brief](../../../docs/features/tests-popup.md) for the
+decisions behind it.
 
 ```
 x tests                       the popup (needs the tui extra; a plain table when not in a terminal)
@@ -39,14 +40,39 @@ Under the list is the selected run: times, command, results, failed tests, and t
 | Key | Action |
 |-----|--------|
 | `↑` `↓` | Select a run |
-| `enter` | Its full log in `less -R`, in a new tmux window (or in place, outside tmux) |
-| `x` | Stop it: SIGINT to its process group. Asks first when Claude started it, whose command then just fails |
-| `r` | Run it again, in its folder, in a new tmux window that stays open on the result |
+| `enter` | Its full log in `less -R`, in a new tmux window (or in place, outside tmux). For CI, `gh run view --log-failed` (`--log` when it passed) |
+| `o` | The CI run on GitHub, in the browser |
+| `x` | Stop it: SIGINT to its process group, and it asks first when Claude started the run, whose command then just fails. For CI, `gh run cancel` |
+| `r` | Run it again, in its folder, in a new tmux window that stays open on the result. For a failed CI run, `gh run rerun --failed`, after a confirmation that gives the last run's length: it costs Actions minutes |
+| `tab` | All, Local or CI runs |
 | `+` / `-` | Zoom: 15 min, 1 h, 3 h, 24 h |
 | `/` | Filter on repo, kind, status, branch, command or `claude`; `esc` clears it |
 | `q` / `esc` | Close |
 
-It reads only the local records, every 2 s, so nothing in it waits on the network. It is a
+## CI
+
+Watched: every repo of `$GITHUB` that has `.github/workflows` and a GitHub remote. In each, the
+workflows whose name or file says `ci` or `test(s)` as a word: `CI`, `ci.yml`, `Unit tests`, but not
+`Release Build`, `Site` or `Deploy`. Two checkouts of one repo (`bapix`, `bapix-main`) are watched
+once. `~/.config/x/tests.json` adds or removes some: `"repo/Workflow name"` is one workflow, `"repo"`
+is all of them.
+
+```json
+{"include": ["brain/Publish"], "exclude": ["hub"]}
+```
+
+The runs of the last 24 h are shown, at most 5 per repo, plus any still in progress. While the
+popup is open, a background thread runs one `gh run list` per repo, in parallel, every 30 s (every
+10 s while a CI run is in progress), and writes the result to `~/.cache/x/tests-ci.json`. The
+display only reads that cache, so it never waits on the network. Two open popups share the cache
+and do not fetch twice. A repo `gh` cannot reach is named in the top line, and the others are
+still shown. Reading runs costs no Actions minutes; only `r` does. The selected CI run's jobs come
+from `gh run view --json jobs`, once, then every 10 s while it runs: the failed jobs (and their
+failed step) are its failures, and a job in progress shows its current step.
+
+## How it runs
+
+The display reads only files: the local records every 2 s, and the CI cache. It is a
 [Textual](https://textual.textualize.io/) app, unlike the fzf popups of `x claude` and `x notes`:
 it is meant to be watched for a while rather than to pick something, and a timeline needs more than
 lines of text. Textual is the optional `tui` extra (`pip install 'toolbox[tui]'`): only `x tests`

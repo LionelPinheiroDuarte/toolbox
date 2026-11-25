@@ -71,6 +71,14 @@ def test_discover_keeps_github_repos_with_test_workflows(tmp_path):
     assert [(r["repo"], r["nwo"], r["workflows"]) for r in found] == [("bapix", "me/bapix", ["CI"])]
 
 
+def test_two_checkouts_of_one_repo_are_watched_once(tmp_path):
+    make_repo(tmp_path, "bapix", {"ci.yml": "CI"})
+    make_repo(tmp_path, "bapix-main", {"ci.yml": "CI"},
+              remote="https://github.com/me/bapix.git")
+    make_repo(tmp_path, "a-copy", {"ci.yml": "CI"}, remote="https://github.com/me/bapix.git")
+    assert [r["repo"] for r in ci.discover(str(tmp_path))] == ["bapix"]
+
+
 def test_the_config_adds_and_removes(tmp_path):
     make_repo(tmp_path, "bapix", {"ci.yml": "CI"})
     make_repo(tmp_path, "brain", {"publish.yml": "Publish", "docs.yml": "Docs"})
@@ -182,7 +190,7 @@ def test_fetch_keeps_going_when_a_repo_fails(monkeypatch):
     monkeypatch.setattr(ci, "gh", fake_gh)
     repos = [{"repo": "bapix", "nwo": "me/bapix", "workflows": ["CI"]},
              {"repo": "vocab", "nwo": "me/vocab", "workflows": ["CI"]}]
-    records, errors = ci.fetch(repos)
+    records, errors = ci.fetch(repos, now=ci.iso_time("2026-11-19T16:00:00Z"))
     assert {r["repo"] for r in records} == {"bapix"}
     assert all(r["workflow"] == "CI" for r in records)  # "Site" is not watched
     assert errors == {"vocab": "HTTP 502"}

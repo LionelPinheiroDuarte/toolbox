@@ -79,7 +79,10 @@ def pid_alive(pid):
 
 def status(run, alive=pid_alive):
     """running, passed, failed, stopped (ctrl-c, the popup's stop), or lost: no
-    end recorded and the wrapper is gone (SIGKILL, terminal closed)."""
+    end recorded and the wrapper is gone (SIGKILL, terminal closed). A CI
+    run (source "ci") carries its own."""
+    if run.get("source") == "ci":
+        return run.get("status", "lost")
     if run.get("ended") is None:
         return "running" if alive(run.get("pid")) else "lost"
     code = run.get("exit")

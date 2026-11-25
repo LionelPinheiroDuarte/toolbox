@@ -88,6 +88,7 @@ toolbox/
 │   │   │   ├── parse.py       # what each tool printed, read back
 │   │   │   ├── table.py       # x tests list
 │   │   │   ├── timeline.py    # the timeline's geometry
+│   │   │   ├── ci.py          # GitHub Actions runs, via gh, cached
 │   │   │   ├── app.py         # the popup (Textual)
 │   │   │   └── README.md
 │   │   ├── sync/
@@ -124,7 +125,7 @@ toolbox/
 - [x] `x sync` — sync Claude memory, skills, journal notes and CV project to Nextcloud
 - [x] `x setup` — provision a new machine from dotfiles + Ansible
 - [x] Gruvbox Dark color formatting
-- [ ] `x tests` — popup of the test runs in progress, local and CI ([brief](docs/features/tests-popup.md)): local runs done, CI next
+- [x] `x tests` — popup of the test runs, local and CI, on a live timeline ([brief](docs/features/tests-popup.md))
 - [ ] `x history` — browse past errors
 - [x] `install.sh` — one-line installation script
 

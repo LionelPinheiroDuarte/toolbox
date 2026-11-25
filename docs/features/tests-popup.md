@@ -1,6 +1,6 @@
 # x tests: a popup for the test runs in progress
 
-**Status:** slices 1 to 3 done, not merged yet: toolbox `feat/tests-track` then `feat/tests-popup`, agents `feat/track-tests`, dotfiles `feat/track-tests` then `feat/tests-popup`. Decided 2026-11-25 in a grill-me session.
+**Status:** all four slices done, not merged yet: toolbox `feat/tests-track` → `feat/tests-popup` → `feat/tests-ci`, agents `feat/track-tests`, dotfiles `feat/track-tests` → `feat/tests-popup`. Decided 2026-11-25 in a grill-me session.
 
 ## Goal
 
@@ -15,7 +15,7 @@ passed, and which tests failed. That works whether I start the run or Claude doe
 | 1 | How local runs are captured | A wrapper, `x tests track -- <cmd>`, used from both sides: a Claude Code `PreToolUse` hook rewrites Claude's test commands to go through it, and shell functions in the dotfiles do the same for mine |
 | 2 | What is kept per run | Start, end, exit code, who started it, the full log, and a parsed summary (passed/failed counts, names of the failed tests) |
 | 3 | Where it lives | Its own popup, `x tests`. `x claude projects` does not change |
-| 4 | Which CI | Every repo of `$GITHUB` with `.github/workflows`, keeping only the workflows whose name or file contains `ci` or `test`. An optional config file forces a repo or a workflow. Last 24 h, at most 5 runs per repo |
+| 4 | Which CI | Every repo of `$GITHUB` with `.github/workflows`, keeping only the workflows whose name or file contains `ci` or `test`. An optional config file (`~/.config/x/tests.json`, JSON rather than TOML: `tomllib` needs Python 3.11) forces a repo or a workflow. Last 24 h, at most 5 runs per repo. Only repos that already have CI: none is added |
 | 5 | Refresh | Local every 2 s (local files only), CI every 30 s (`gh` in the background writes a cache, the display only reads the cache). Nothing runs once the popup is closed |
 | 6 | Look | A Textual app instead of fzf: a **timeline**, with one bar per run from its start to its end, and a detail pane under it |
 | 7 | Timeline scale | A sliding window ending at "now", 1 h by default; `+`/`-` zoom through 15 min, 1 h, 3 h and 24 h. A bar is always at least one cell wide. Runs out of the window keep their row, with `◂ 13:02` |
