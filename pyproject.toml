@@ -17,6 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+# the x tests popup; the rest of x does without it
+tui = ["textual>=8.2,<9"]
 
 [tool.setuptools.packages.find]
 include = ["x*"]

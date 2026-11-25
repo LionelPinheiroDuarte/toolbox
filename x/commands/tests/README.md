@@ -2,14 +2,56 @@
 
 **What it does:** records every test run (Jest, pytest, Maestro, Playwright): when it started and
 ended, its exit code, who started it (me or Claude), its full log, and what it found (passed and
-failed counts, the names of the failed tests). `x tests list` shows them. It is the first slice of
-a tmux popup that will show local and CI runs live, on a timeline; see the
-[brief](../../../docs/features/tests-popup.md).
+failed counts, the names of the failed tests). `x tests` shows them live on a timeline, in a tmux
+popup (`prefix+t` in my [dotfiles](https://github.com/LionelPinheiroDuarte/dotfiles)). CI runs come
+next; see the [brief](../../../docs/features/tests-popup.md).
 
 ```
+x tests                       the popup (needs the tui extra; a plain table when not in a terminal)
 x tests track -- <command…>   run the command and record it
-x tests list [-n 20]          the recorded runs, newest first (also: plain `x tests`)
+x tests list [-n 20]          the recorded runs as a table, newest first
 ```
+
+## The popup
+
+```
+ x tests   11:40 · last 1 h   ⟳ 2   ✗ 1
+     repo       kind        10:45     11:00     11:15     11:30    status      by
+ ✓   hub        pytest        █                                    ✓ 6s
+ ✗   bapix      jest                         █                     ✗ 48s       claude
+ ⟳   bapix      maestro                         ▒▒▒▒▒▒▒▒▒▒▒▒▒      ⟳ 21m40     claude
+ ───────────────────────────────────────────────────────────────────────────────────
+ ✗ jest · bapix · feat/album     11:15:40 → 11:16:28  48s  exit 1
+ npx jest src/album   started by Claude
+ 2 failed · 40 passed
+
+ failed (2)
+ ● AlbumScreen › renames an album
+ ● AlbumScreen › deletes after confirm
+```
+
+One row per run, oldest at the top. Its bar spans its start to its end on a window that ends at
+"now", one hour wide by default. A run in progress is drawn `▒` and grows every 2 s; when its log
+says how far it has got (`6/17` flows, pytest's `44%`), that part is drawn `█`. A bar is always at
+least one cell wide, and a run that ended before the window shows its start time (`◂ 10:02`).
+Under the list is the selected run: times, command, results, failed tests, and the end of its log.
+
+| Key | Action |
+|-----|--------|
+| `↑` `↓` | Select a run |
+| `enter` | Its full log in `less -R`, in a new tmux window (or in place, outside tmux) |
+| `x` | Stop it: SIGINT to its process group. Asks first when Claude started it, whose command then just fails |
+| `r` | Run it again, in its folder, in a new tmux window that stays open on the result |
+| `+` / `-` | Zoom: 15 min, 1 h, 3 h, 24 h |
+| `/` | Filter on repo, kind, status, branch, command or `claude`; `esc` clears it |
+| `q` / `esc` | Close |
+
+It reads only the local records, every 2 s, so nothing in it waits on the network. It is a
+[Textual](https://textual.textualize.io/) app, unlike the fzf popups of `x claude` and `x notes`:
+it is meant to be watched for a while rather than to pick something, and a timeline needs more than
+lines of text. Textual is the optional `tui` extra (`pip install 'toolbox[tui]'`): only `x tests`
+imports it, so the rest of `x` starts as fast as before, and without it `x tests` says how to
+install it.
 
 ```
    repo   kind     summary                     start   duration  by

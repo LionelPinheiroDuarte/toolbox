@@ -1,6 +1,6 @@
 # x tests: a popup for the test runs in progress
 
-**Status:** slices 1 and 2 done, not merged yet: toolbox `feat/tests-track`, agents and dotfiles `feat/track-tests`. Decided 2026-11-25 in a grill-me session.
+**Status:** slices 1 to 3 done, not merged yet: toolbox `feat/tests-track` then `feat/tests-popup`, agents `feat/track-tests`, dotfiles `feat/track-tests` then `feat/tests-popup`. Decided 2026-11-25 in a grill-me session.
 
 ## Goal
 

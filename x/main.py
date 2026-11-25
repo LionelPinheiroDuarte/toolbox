@@ -123,10 +123,26 @@ def setup(short):
 @cli.group(invoke_without_command=True)
 @click.pass_context
 def tests(ctx):
-    """Test runs, in progress and done (Jest, pytest, Maestro, Playwright)."""
-    if ctx.invoked_subcommand is None:
+    """Test runs, in progress and done (Jest, pytest, Maestro, Playwright).
+
+    \b
+    Alone, the popup: a live timeline of the runs (needs toolbox[tui]).
+    Keys: enter = log · x = stop · r = run again · +/- = zoom · / = filter · q = close
+    """
+    if ctx.invoked_subcommand is not None:
+        return
+    if not sys.stdout.isatty():
         from x.commands.tests import table
         table.run()
+        return
+    try:
+        from x.commands.tests import app
+    except ImportError:
+        sys.exit("x tests needs Textual, the toolbox's tui extra:\n"
+                 "  pipx install --force 'toolbox[tui] @ git+https://github.com/LionelPinheiroDuarte/toolbox.git'\n"
+                 "or, in a development install: pipx runpip toolbox install 'textual>=8.2,<9'\n"
+                 "`x tests list` works without it.")
+    app.run()
 
 
 # everything after "track" is the command: its own options are not x's

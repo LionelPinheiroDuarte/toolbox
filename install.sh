@@ -56,7 +56,7 @@ if pipx list 2>/dev/null | grep -q "toolbox"; then
     pipx uninstall toolbox
 fi
 
-pipx install "git+$REPO"
+pipx install "toolbox[tui] @ git+$REPO"
 ok "toolbox installed"
 
 # ── Optional dependencies ─────────────────────────────────────────────────────
