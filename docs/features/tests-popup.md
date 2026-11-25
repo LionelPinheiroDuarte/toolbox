@@ -1,6 +1,6 @@
 # x tests: a popup for the test runs in progress
 
-**Status:** slice 1 in progress (`feat/tests-track`). Decided 2026-11-25 in a grill-me session.
+**Status:** slice 1 done on `feat/tests-track` (not merged yet). Decided 2026-11-25 in a grill-me session.
 
 ## Goal
 
@@ -110,7 +110,7 @@ shows its start, end and exit code.
 |------|--------------|
 | Jest | `Tests: 2 failed, 40 passed, 42 total` and the `● Suite › test` headings; `PASS`/`FAIL <file>` lines while it runs |
 | pytest | the last `=== … passed … in 3.2s ===` line and the `FAILED path::test` lines of the short summary; `[ 45%]` while it runs |
-| Maestro | `> Flow <name>`, the first step marked `FAILED` and the error after it; with several flows, `[Passed]` / `[Failed]` and `N/M Flows Passed` |
+| Maestro | `> Flow <name>`, the steps marked `FAILED` and the first error after them. Not yet: `maestro test <folder>` (several flows in one call), for want of a real log to test against |
 | bapix `scripts/e2e` | its `N/M <flow> <scale> running\|PASS\|FAIL` lines, so the current flow and `N/M` |
 | Playwright | the `N passed` / `N failed` lines and the `[project] › file › title` entries under the failures |
 

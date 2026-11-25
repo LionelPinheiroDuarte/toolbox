@@ -313,6 +313,25 @@ def test_track_passes_sigint_on_to_the_command(tmp_path):
     assert only_record(tmp_path)["exit"] == 128 + signal.SIGINT
 
 
+def test_track_stops_a_command_started_in_the_background(tmp_path):
+    """A shell's background job inherits SIGINT ignored: the group must still
+    stop on SIGINT, which is what the popup sends."""
+    e = dict(os.environ, XDG_STATE_HOME=str(tmp_path))
+    code = ("import signal, sys; signal.signal(signal.SIGINT, signal.SIG_IGN); "
+            "from x.commands.tests import track; sys.exit(track.track(sys.argv[1:]))")
+    p = subprocess.Popen([sys.executable, "-c", code, "sleep", "30"], env=e, cwd=tmp_path,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        recs = list((tmp_path / "tests" / "runs").glob("*.json"))
+        if recs and "pgid" in json.loads(recs[0].read_text()):
+            break
+        time.sleep(0.05)
+    time.sleep(0.3)
+    os.killpg(only_record(tmp_path)["pgid"], signal.SIGINT)
+    assert p.wait(timeout=10) == 128 + signal.SIGINT
+
+
 def test_track_in_a_terminal_keeps_it_a_terminal(tmp_path):
     """Run under `script` so stdout is a tty: the command must see one too."""
     e = dict(os.environ, XDG_STATE_HOME=str(tmp_path))

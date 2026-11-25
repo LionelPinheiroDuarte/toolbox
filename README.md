@@ -12,6 +12,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 | [`x notes`](x/commands/notes/README.md) | Show, edit or browse (fzf) journal notes and the task file |
 | [`x repos`](x/commands/repos/README.md) | Clone, pull or push my GitHub repos — one or all |
 | [`x claude`](x/commands/claude/README.md) | tmux popups around Claude Code: one session per project (`projects`), the files it edited and its diff (`edits`) |
+| [`x tests`](x/commands/tests/README.md) | Record test runs (Jest, pytest, Maestro, Playwright): start, end, results, failed tests. A live popup is on the way |
 | [`x keys`](x/commands/keys/README.md) | List my tmux shortcuts, read from the `bind -N` notes in `~/.tmux.conf` |
 | [`x sync`](x/commands/sync/README.md) | Sync Claude memory, skills, journal notes and CV project to Nextcloud |
 | `x setup` | Clone dotfiles and run the full Ansible playbook (`--short` for user-level only) |
@@ -79,6 +80,13 @@ toolbox/
 │   │   ├── repos/
 │   │   │   ├── __init__.py
 │   │   │   └── README.md
+│   │   ├── tests/
+│   │   │   ├── __init__.py
+│   │   │   ├── track.py       # the wrapper: runs and records a command
+│   │   │   ├── runs.py        # the run records on disk
+│   │   │   ├── parse.py       # what each tool printed, read back
+│   │   │   ├── table.py       # x tests list
+│   │   │   └── README.md
 │   │   ├── sync/
 │   │   │   ├── __init__.py
 │   │   │   └── README.md
@@ -95,7 +103,8 @@ toolbox/
 ├── assets/
 │   ├── notes.gif
 │   └── sync.gif
-├── tests/                     # pytest
+├── docs/features/             # feature briefs
+├── tests/                     # pytest (fixtures/: real tool logs)
 ├── pyproject.toml
 └── README.md
 ```
@@ -112,6 +121,7 @@ toolbox/
 - [x] `x sync` — sync Claude memory, skills, journal notes and CV project to Nextcloud
 - [x] `x setup` — provision a new machine from dotfiles + Ansible
 - [x] Gruvbox Dark color formatting
+- [ ] `x tests` — popup of the test runs in progress, local and CI ([brief](docs/features/tests-popup.md)): recording done, popup next
 - [ ] `x history` — browse past errors
 - [x] `install.sh` — one-line installation script
 

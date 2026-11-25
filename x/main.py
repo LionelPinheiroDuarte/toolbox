@@ -120,6 +120,37 @@ def setup(short):
     setup_cmd.run(short=short)
 
 
+@cli.group(invoke_without_command=True)
+@click.pass_context
+def tests(ctx):
+    """Test runs, in progress and done (Jest, pytest, Maestro, Playwright)."""
+    if ctx.invoked_subcommand is None:
+        from x.commands.tests import table
+        table.run()
+
+
+# everything after "track" is the command: its own options are not x's
+@tests.command("track", context_settings={"ignore_unknown_options": True,
+                                          "allow_interspersed_args": False})
+@click.argument("command", nargs=-1, required=True, type=click.UNPROCESSED)
+def tests_track(command):
+    """Run COMMAND and record it: start, end, exit code, log, results.
+
+    \b
+    Output and exit code are the command's own:  x tests track -- npm test
+    """
+    from x.commands.tests import track
+    sys.exit(track.track(list(command)))
+
+
+@tests.command("list")
+@click.option("--limit", "-n", default=20, show_default=True, help="How many runs to show.")
+def tests_list(limit):
+    """The recorded runs, newest first."""
+    from x.commands.tests import table
+    table.run(limit=limit)
+
+
 @cli.group()
 def claude():
     """tmux popups around Claude Code: projects and the files it edited."""
