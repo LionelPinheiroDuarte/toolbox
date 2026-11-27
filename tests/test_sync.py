@@ -210,8 +210,7 @@ def test_sync_pass_without_a_store_uploads_nothing_and_says_so(tmp_path, monkeyp
 
     assert result.exit_code == 0, result.output
     assert nextcloud.puts == []
-    assert "no" in result.output.lower() and "store" in result.output.lower()
-    assert "found" in result.output.lower()
+    assert "No pass store found" in result.output
 
 
 def test_sync_pass_uploads_the_store_and_only_it(sources, nextcloud):
