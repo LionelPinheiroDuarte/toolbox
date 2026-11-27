@@ -38,13 +38,26 @@ def _find(project, name):
     return None, None, f"{project}: no service {name} in {config.FILE}"
 
 
-def _wait(predicate, seconds):
-    end = time.monotonic() + seconds
-    while not predicate():
-        if time.monotonic() >= end:
-            return False
-        time.sleep(0.1)
-    return True
+SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+
+def _wait(predicate, seconds, label=None):
+    """True once <predicate> holds, False past <seconds>. With a label and a
+    terminal (the popup's ctrl-u), a spinner on stderr meanwhile."""
+    spin = label and sys.stderr.isatty()
+    end, i = time.monotonic() + seconds, 0
+    try:
+        while not predicate():
+            if time.monotonic() >= end:
+                return False
+            if spin:
+                print(f"\r{SPINNER[i % len(SPINNER)]} {label}", end="", file=sys.stderr, flush=True)
+                i += 1
+            time.sleep(0.1)
+        return True
+    finally:
+        if spin:
+            print("\r\033[K", end="", file=sys.stderr, flush=True)
 
 
 def _window(session, name):
@@ -95,8 +108,10 @@ def up(project, name):
         env = [a for k, v in s.env.items() for a in ("-e", f"{k}={v}")]
         if not wid or not tmux("respawn-pane", "-k", "-t", wid, "-c", s.dir, *env, s.cmd):
             return _fail(f"{label}: tmux could not start the window {PREFIX}{s.name}")
+        # the age the popup shows
+        tmux("set-option", "-w", "-t", wid, "@svc_started", str(int(time.time())))
     # starting: no new process, wait for the port as after a start
-    if not _wait(lambda: port_open(s.port), s.timeout):
+    if not _wait(lambda: port_open(s.port), s.timeout, f"{label} :{s.port}"):
         return _fail(f"{label}: still starting after {s.timeout} s, "
                      f"window {PREFIX}{s.name} left running")
     print(f"{label} up {_link(s)}")

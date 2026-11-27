@@ -60,6 +60,18 @@ def _sessions(fmt, fields):
     return [line.split("|", fields - 1) for line in out.splitlines() if line.count("|") >= fields - 1]
 
 
+def _activity_without_services():
+    """{session: its last activity, x svc's windows left out}: a dev server's
+    logs (Metro) would make a project look always just used."""
+    out = run("tmux", "list-windows", "-a", "-F", "#{window_activity}|#{session_name}|#{window_name}") or ""
+    last = {}
+    for line in out.splitlines():
+        act, s, w = (line.split("|", 2) + ["", ""])[:3]
+        if not w.startswith("svc:") and act.isdigit():
+            last[s] = max(last.get(s, act), act, key=int)
+    return last
+
+
 def open_projects():
     """(name, dir) of every open project session."""
     return [(s, d) for s, d in _sessions("#{session_name}|#{@claude_project}", 2) if d]
@@ -118,12 +130,18 @@ def create(d, mode="new"):
     none). The pane drops to a shell when Claude exits, so the window stays
     open."""
     name = session_name(d)
+    cmd = "claude --continue || claude" if mode == "continue" else "claude"
     if tmux("has-session", "-t", f"={name}"):
         # a home session opened by the `home` script has no @claude_project: adopt it
         if d == HOME:
             tmux("set-option", "-t", name, "@claude_project", d)
+        # a session `x svc up` made holds only svc: windows: add Claude's
+        names = (run("tmux", "list-windows", "-t", f"={name}", "-F", "#{window_name}") or "").split("\n")
+        if "claude" not in names:
+            tmux("new-window", "-d", "-t", f"={name}:", "-c", d, "-n", "claude", f"{cmd}; exec $SHELL")
+            if "shell" not in names:
+                tmux("new-window", "-d", "-t", f"={name}:", "-c", d, "-n", "shell")
         return
-    cmd = "claude --continue || claude" if mode == "continue" else "claude"
     tmux("new-session", "-d", "-s", name, "-c", d, "-n", "claude", f"{cmd}; exec $SHELL")
     # set-option takes no "=" exact-match prefix; the name was just created
     tmux("set-option", "-t", name, "@claude_project", d)
@@ -178,8 +196,30 @@ def kill_project(name):
     if os.environ.get("TMUX") and run("tmux", "display-message", "-p", "#S") == name:
         if not tmux("switch-client", "-l"):
             tmux("switch-client", "-n")
+    stop_services(name)
     if tmux("kill-session", "-t", f"={name}"):
         save()
+
+
+SVC_STOP_WAIT = 5
+
+
+def stop_services(name):
+    """C-c to each live `svc:` window of session <name>, then up to 5 s for
+    them to exit: kill-session only sends SIGHUP, which a dev server may
+    ignore. Never a signal to a PID (x svc's rule)."""
+    def live():
+        out = run("tmux", "list-windows", "-t", f"={name}", "-F",
+                  "#{window_id}|#{pane_dead}|#{window_name}") or ""
+        return [wid for wid, dead, w in (line.split("|", 2) for line in out.splitlines())
+                if w.startswith("svc:") and dead != "1"]
+    targets = live()
+    for wid in targets:
+        tmux("send-keys", "-t", wid, "C-c")
+    end = time.monotonic() + SVC_STOP_WAIT
+    while targets and time.monotonic() < end:
+        time.sleep(0.1)
+        targets = [wid for wid in live() if wid in targets]
 
 
 # --- git -------------------------------------------------------------------
@@ -257,8 +297,9 @@ def projects():
     rank = {"running": 0, "done": 1}
     opened = [f for f in _sessions("#{@claude_state}|#{@claude_state_at}|#{session_activity}"
                                    "|#{session_name}|#{@claude_project}", 5) if f[4]]
+    quiet = _activity_without_services()
     for st, at, act, s, d in sorted(opened, key=lambda f: rank.get(f[0], 2)):
-        add(st or "open", s, d, at or act)
+        add(st or "open", s, d, at or quiet.get(s, act))
 
     # other tmux sessions (no @claude_project), most recently used first.
     # "home" is left out: the row without a project below stands for it.
@@ -396,13 +437,16 @@ def preview(d, name, kind):
     cols = preview_columns()
     out = []
 
-    windows, badge = "", ""
+    windows, services, badge = "", "", ""
     if kind in OPEN_KINDS:
         info = run("tmux", "display-message", "-p", "-t", f"={name}:",
-                   "#{@claude_state}|#{@claude_state_at}|#{W:#{window_name} · }") or "||"
-        state, at, windows = (info.split("|", 2) + ["", ""])[:3]
-        if windows.endswith(" · "):
-            windows = windows[:-3]
+                   "#{@claude_state}|#{@claude_state_at}|#{W:#{pane_dead}#{window_name}\t}") or "||"
+        state, at, listing = (info.split("|", 2) + ["", ""])[:3]
+        # x svc's windows on a line of their own, a dead one marked
+        names = [w for w in listing.split("\t") if w]
+        windows = " · ".join(w[1:] for w in names if not w[1:].startswith("svc:"))
+        services = " · ".join(w[5:] + (f" {RED}✗{OFF}" if w[0] == "1" else "")
+                              for w in names if w[1:].startswith("svc:"))
         age = f" · {ago(at)}" if at else ""
         if state == "running":
             badge = f"{BG_ORG} ⟳ travaille{age} {OFF}"
@@ -442,6 +486,8 @@ def preview(d, name, kind):
         if windows:
             line += f"  {DIM}fenêtres : {OFF}{windows}"
         out.append(line)
+    if services:
+        out.append(f"{DIM}services : {OFF}{services}")
 
     exchange = last_exchange(d)
     if exchange:

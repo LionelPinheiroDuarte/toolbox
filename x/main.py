@@ -286,10 +286,54 @@ def edits(directory, list_files, preview, toggle, scope, vimdiff):
         edits_cmd.browse(directory)
 
 
-@cli.group()
-def svc():
-    """A project's dev services (.x-services.toml), up or down in tmux."""
-    pass
+@cli.group(invoke_without_command=True)
+@click.pass_context
+def svc(ctx):
+    """A project's dev services (.x-services.toml), up or down in tmux.
+
+    \b
+    With no subcommand, the popup (fzf), the current directory's project first.
+    Keys: enter = open if up, start otherwise · ctrl-u = start · ctrl-d = stop
+      ctrl-l = jump to its svc: window · ctrl-/ = preview
+    """
+    if ctx.invoked_subcommand is None:
+        import os
+        from x.commands.svc import popup
+        popup.pick(os.getcwd())
+
+
+# called back by fzf from the popup
+@svc.command("entries", hidden=True)
+@click.option("--current")
+def svc_entries(current):
+    import os
+    from x.commands.svc import popup
+    print("\n".join(popup.entries(current, os.environ.get("X_SVC_INFO"))))
+
+
+@svc.command("preview", hidden=True)
+@click.argument("project")
+@click.argument("name")
+def svc_preview(project, name):
+    from x.commands.svc import popup
+    popup.preview(project, name)
+
+
+@svc.command("act", hidden=True)
+@click.argument("action", type=click.Choice(["enter", "up", "down"]))
+@click.argument("project")
+@click.argument("name")
+def svc_act(action, project, name):
+    from x.commands.svc import popup
+    sys.exit(popup.act(action, project, name))
+
+
+@svc.command("go", hidden=True)
+@click.argument("project")
+@click.argument("name")
+def svc_go(project, name):
+    from x.commands.svc import popup
+    sys.exit(popup.go(project, name))
 
 
 @svc.command("ls")

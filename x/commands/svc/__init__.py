@@ -10,6 +10,7 @@ import re
 import socket
 import subprocess
 import sys
+from typing import NamedTuple
 
 from x.commands.claude.projects import session_name
 from x.commands.svc import config, state
@@ -19,21 +20,28 @@ PREFIX = "svc:"
 LISTENER = re.compile(r'users:\(\("([^"]*)",pid=(\d+)')
 
 
+class Window(NamedTuple):
+    id: str
+    life: str      # "alive" or "dead": its pane's process
+    started: str   # epoch `x svc up` set, "" for a window it did not start
+
+
 def windows():
-    """{(session, service name): "alive" | "dead"} of every `svc:` window;
-    {} when no tmux server runs. A session name holds no "|" (tmux would
-    accept one, but session_name() comes from a repo directory)."""
+    """{(session, service name): Window} of every `svc:` window; {} when no
+    tmux server runs. A session name holds no "|" (tmux would accept one,
+    but session_name() comes from a repo directory)."""
     try:
         r = subprocess.run(["tmux", "list-windows", "-a", "-F",
-                            "#{pane_dead}|#{session_name}|#{window_name}"],
+                            "#{pane_dead}|#{window_id}|#{@svc_started}|#{session_name}|#{window_name}"],
                            capture_output=True, text=True)
     except OSError:
         return {}
     found = {}
     for line in r.stdout.splitlines() if r.returncode == 0 else []:
-        dead, session, window = line.split("|", 2)
+        dead, wid, started, session, window = line.split("|", 4)
         if window.startswith(PREFIX):
-            found[(session, window[len(PREFIX):])] = "dead" if dead == "1" else "alive"
+            found[(session, window[len(PREFIX):])] = Window(wid, "dead" if dead == "1" else "alive",
+                                                           started)
     return found
 
 
@@ -56,10 +64,16 @@ def listener(port):
     return f"{m.group(1)} {m.group(2)}" if m else ""
 
 
+def window_of(service, wins):
+    """<service>'s Window in <wins>, or None. Its session is the project's,
+    named from the repo directory, whose basename is the project."""
+    return wins.get((session_name(service.project), service.name))
+
+
 def status(service, wins):
-    """(state, "<command> <pid>" or "") of <service>. Its session is the
-    project's, named from the repo directory, whose basename is the project."""
-    s = state.state(wins.get((session_name(service.project), service.name)), port_open(service.port))
+    """(state, "<command> <pid>" or "") of <service>."""
+    w = window_of(service, wins)
+    s = state.state(w.life if w else None, port_open(service.port))
     return s, (listener(service.port) if s == "port-taken" else "")
 
 

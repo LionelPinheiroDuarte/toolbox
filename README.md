@@ -13,6 +13,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 | [`x repos`](x/commands/repos/README.md) | Clone, pull or push my GitHub repos — one or all |
 | [`x claude`](x/commands/claude/README.md) | tmux popups around Claude Code: one session per project (`projects`), the files it edited and its diff (`edits`) |
 | [`x tests`](x/commands/tests/README.md) | Test runs (Jest, pytest, Maestro, Playwright), mine and Claude's, on a live timeline in a tmux popup: start, end, results, failed tests |
+| [`x svc`](x/commands/svc/README.md) | A project's dev servers (Storybook, Metro, an API…), declared in its `.x-services.toml`: see which run, start, stop or open them, from a tmux popup or the CLI |
 | [`x keys`](x/commands/keys/README.md) | List my tmux shortcuts, read from the `bind -N` notes in `~/.tmux.conf` |
 | [`x sync`](x/commands/sync/README.md) | Sync Claude memory, skills, journal notes and CV project to Nextcloud |
 | `x setup` | Clone dotfiles and run the full Ansible playbook (`--short` for user-level only) |
@@ -23,9 +24,10 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 
 - Python 3.11+
 - pip
-- `batcat` (for `x notes`), `fzf` >= 0.66 (for `x notes --browse`, `x claude`) and `gio` (for `x notes --browse`)
+- `batcat` (for `x notes`), `fzf` >= 0.66 (for `x notes --browse`, `x claude`, `x svc`) and `gio` (for `x notes --browse`)
 - `gh` CLI (for `x repos clone`)
-- `tmux` >= 3.1 (for `x keys`, `x claude`, and the `x tests` popup's log and rerun windows)
+- `tmux` >= 3.1 (for `x keys`, `x claude`, `x svc`, and the `x tests` popup's log and rerun windows)
+- `ss` (iproute2, for `x svc`: who holds a port)
 - Textual, the `tui` extra (for the `x tests` popup): `pipx install 'toolbox[tui] @ git+…'`
 - `OPENROUTER_API_KEY` env variable (for `x wtf`)
 - Nextcloud account + app password (for `x sync`)
@@ -90,6 +92,13 @@ toolbox/
 │   │   │   ├── timeline.py    # the timeline's geometry
 │   │   │   ├── ci.py          # GitHub Actions runs, via gh, cached
 │   │   │   ├── app.py         # the popup (Textual)
+│   │   │   └── README.md
+│   │   ├── svc/
+│   │   │   ├── __init__.py    # windows, ports, x svc ls
+│   │   │   ├── config.py      # .x-services.toml, validated
+│   │   │   ├── state.py       # the state table
+│   │   │   ├── control.py     # x svc up / down / open
+│   │   │   ├── popup.py       # the popup (fzf)
 │   │   │   └── README.md
 │   │   ├── sync/
 │   │   │   ├── __init__.py
