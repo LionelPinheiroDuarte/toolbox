@@ -82,9 +82,12 @@ def test_entries_shows_an_age_for_a_started_service_and_none_for_a_down_one(repo
     repo.declare("idle", port=other)
     assert x(env, "svc", "up", "hub", "api").returncode == 0
 
-    texts = [row_text(f) for f in service_rows(entries(env))]
+    up, idle = service_rows(entries(env))
 
-    assert texts == [f"● api :{repo.port} up < 1 min", f"idle :{other} down"]
+    # the row's look is asserted once, in 3c.1; here only the age
+    assert (up[3], up[4], idle[3], idle[4]) == ("api", "up", "idle", "down")
+    assert row_text(up).endswith("< 1 min")
+    assert row_text(idle).endswith("down")
 
 
 def test_entries_shows_the_command_and_pid_of_a_port_taken_row(repo, env, held_port):
@@ -94,7 +97,8 @@ def test_entries_shows_the_command_and_pid_of_a_port_taken_row(repo, env, held_p
     (row,) = service_rows(entries(env))
 
     assert row[4] == "port-taken"
-    assert re.fullmatch(rf"○ api :{held_port} port taken \(\S+ {os.getpid()}\)", row_text(row))
+    # the row's look is asserted once, in 3c.1; here only the listener
+    assert re.search(rf"\(\S+ {os.getpid()}\)", row_text(row))
 
 
 @pytest.mark.parametrize("current", ["repo", "subdirectory"])
