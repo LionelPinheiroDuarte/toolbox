@@ -1,0 +1,355 @@
+"""x svc: the loader, state() and `x svc ls` (brief: docs/features/svc.md, slice 3a)."""
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from svc_support import LISTENER, free_port, port_open, rows, tmux, wait_for, x_svc
+from svc_support import svc_window as support_svc_window
+from x.commands.claude.projects import session_name
+
+
+# --- helpers ---------------------------------------------------------------
+
+def write(repo, text):
+    repo.mkdir(parents=True, exist_ok=True)
+    (repo / ".x-services.toml").write_text(text)
+    return repo
+
+
+def load(repo):
+    from x.commands.svc import config
+    return config.load(str(repo))
+
+
+# --- loader (3a.1 - 3a.4) --------------------------------------------------
+
+def test_a_full_file_gives_a_service_with_those_values(tmp_path):
+    # 3a.1
+    repo = write(tmp_path / "hub", """
+[api]
+cmd = "uv run api"
+port = 8000
+env = { HUB_CONFIG = "hub.toml" }
+dir = "sub"
+timeout = 30
+url = "/docs"
+""")
+    (repo / "sub").mkdir()
+    services, errors = load(repo)
+    assert errors == []
+    assert len(services) == 1
+    s = services[0]
+    assert (s.project, s.name, s.cmd, s.port) == ("hub", "api", "uv run api", 8000)
+    assert s.env == {"HUB_CONFIG": "hub.toml"}
+    assert s.dir == os.path.realpath(repo / "sub")
+    assert (s.timeout, s.url) == (30, "/docs")
+
+
+def test_left_out_keys_get_their_defaults(tmp_path):
+    # 3a.1
+    repo = write(tmp_path / "hub", '[api]\ncmd = "x"\nport = 8000\n')
+    services, errors = load(repo)
+    assert errors == []
+    s = services[0]
+    assert s.env == {}
+    assert s.dir == os.path.realpath(repo)
+    assert (s.timeout, s.url) == (60, "")
+
+
+def test_services_come_in_file_order(tmp_path):
+    repo = write(tmp_path / "hub", '[zeta]\ncmd="x"\nport=8001\n[alpha]\ncmd="x"\nport=8002\n')
+    services, _ = load(repo)
+    assert [s.name for s in services] == ["zeta", "alpha"]
+
+
+def test_a_repo_without_a_file_gives_nothing(tmp_path):
+    # 3a.2
+    (tmp_path / "hub").mkdir()
+    assert load(tmp_path / "hub") == ([], [])
+
+
+@pytest.mark.parametrize("body, field", [
+    ('port = 8000', "bad.cmd"),
+    ('cmd = "x"', "bad.port"),
+    ('cmd = 3\nport = 8000', "bad.cmd"),
+    ('cmd = "x"\nport = "8000"', "bad.port"),
+    ('cmd = "x"\nport = true', "bad.port"),
+    ('cmd = "x"\nport = 8000.5', "bad.port"),
+    ('cmd = "x"\nport = 1023', "bad.port"),
+    ('cmd = "x"\nport = 65536', "bad.port"),
+    ('cmd = "x"\nport = 8000\nbogus = 1', "bad.bogus"),
+    ('cmd = "x"\nport = 8000\nenv = "A=1"', "bad.env"),
+    ('cmd = "x"\nport = 8000\nenv = { A = 1 }', "bad.env"),
+    ('cmd = "x"\nport = 8000\ntimeout = 0', "bad.timeout"),
+    ('cmd = "x"\nport = 8000\ntimeout = -5', "bad.timeout"),
+    ('cmd = "x"\nport = 8000\ntimeout = "9"', "bad.timeout"),
+    ('cmd = "x"\nport = 8000\ntimeout = 1.5', "bad.timeout"),
+    ('cmd = "x"\nport = 8000\nurl = "docs"', "bad.url"),
+    ('cmd = "x"\nport = 8000\ndir = "/tmp"', "bad.dir"),
+    ('cmd = "x"\nport = 8000\ndir = "../other"', "bad.dir"),
+    ('cmd = "x"\nport = 8000\ndir = "a/../../other"', "bad.dir"),
+    ('cmd = "x"\nport = 8000\ndir = "link"', "bad.dir"),
+])
+def test_an_invalid_field_gives_one_error_and_drops_only_that_service(tmp_path, body, field):
+    # 3a.3
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    repo = tmp_path / "hub"
+    repo.mkdir()
+    (repo / "link").symlink_to(outside)
+    write(repo, f'[good]\ncmd = "x"\nport = 8001\n\n[bad]\n{body}\n')
+    services, errors = load(repo)
+    assert [s.name for s in services] == ["good"]
+    assert len(errors) == 1
+    path = str(repo / ".x-services.toml")
+    assert errors[0].startswith(f"{path}: {field}: ")
+
+
+@pytest.mark.parametrize("name", ["Api", "my_api", "a" * 33, "api.v2", "a b"])
+def test_an_invalid_section_name_gives_one_error(tmp_path, name):
+    # 3a.3
+    repo = write(tmp_path / "hub", f'[good]\ncmd = "x"\nport = 8001\n\n["{name}"]\ncmd = "x"\nport = 8002\n')
+    services, errors = load(repo)
+    assert [s.name for s in services] == ["good"]
+    assert len(errors) == 1
+    assert errors[0].startswith(f"{repo / '.x-services.toml'}: {name}")
+
+
+@pytest.mark.parametrize("port", [1024, 65535])
+def test_the_port_bounds_pass(tmp_path, port):
+    # 3a.3
+    repo = write(tmp_path / "hub", f'[api]\ncmd = "x"\nport = {port}\n')
+    services, errors = load(repo)
+    assert errors == []
+    assert services[0].port == port
+
+
+@pytest.mark.parametrize("name", ["a", "my-api", "a" * 32, "0"])
+def test_valid_section_names_pass(tmp_path, name):
+    repo = write(tmp_path / "hub", f'["{name}"]\ncmd = "x"\nport = 8000\n')
+    services, errors = load(repo)
+    assert errors == []
+    assert services[0].name == name
+
+
+def test_a_toml_syntax_error_gives_one_error_and_no_service(tmp_path):
+    # 3a.4
+    repo = write(tmp_path / "hub", '[api]\ncmd = "x"\nport = 8000\n[broken\n')
+    services, errors = load(repo)
+    assert services == []
+    assert len(errors) == 1
+    assert errors[0].startswith(f"{repo / '.x-services.toml'}: ")
+
+
+# --- load_all (3a.5) -------------------------------------------------------
+
+def test_load_all_reads_every_repo_in_alphabetical_order(tmp_path):
+    # 3a.5
+    from x.commands.svc import config
+    write(tmp_path / "zed", '[b]\ncmd="x"\nport=8001\n[a]\ncmd="x"\nport=8002\n')
+    write(tmp_path / "alpha", '[only]\ncmd="x"\nport=8003\n')
+    (tmp_path / "empty").mkdir()
+    services, errors, warnings = config.load_all(str(tmp_path))
+    assert [(s.project, s.name) for s in services] == [("alpha", "only"), ("zed", "b"), ("zed", "a")]
+    assert errors == [] and warnings == []
+
+
+def test_a_port_declared_twice_gives_one_warning_and_both_services(tmp_path):
+    # 3a.5
+    from x.commands.svc import config
+    write(tmp_path / "bapix", '[site]\ncmd="x"\nport=8080\n')
+    write(tmp_path / "hub", '[api]\ncmd="x"\nport=8080\n')
+    services, errors, warnings = config.load_all(str(tmp_path))
+    assert len(services) == 2 and errors == []
+    assert len(warnings) == 1
+    assert "8080" in warnings[0] and "bapix/site" in warnings[0] and "hub/api" in warnings[0]
+
+
+def test_a_port_declared_twice_in_one_repo_gives_one_warning(tmp_path):
+    # 3a.5
+    from x.commands.svc import config
+    write(tmp_path / "hub", '[api]\ncmd="x"\nport=8080\n[web]\ncmd="x"\nport=8080\n')
+    services, errors, warnings = config.load_all(str(tmp_path))
+    assert len(services) == 2
+    assert len(warnings) == 1
+    assert "hub/api" in warnings[0] and "hub/web" in warnings[0]
+
+
+# --- state() (3a.6) --------------------------------------------------------
+
+@pytest.mark.parametrize("window, port_open, expected", [
+    (None, False, "down"),
+    (None, True, "port-taken"),
+    ("alive", True, "up"),
+    ("alive", False, "starting"),
+    ("dead", False, "crashed"),
+    ("dead", True, "port-taken"),
+])
+def test_state_follows_the_state_table(window, port_open, expected):
+    # 3a.6
+    from x.commands.svc import state
+    assert state.state(window, port_open) == expected
+
+
+# --- x svc ls, through the CLI (3a.7 - 3a.12) ------------------------------
+
+# fixtures env, held_port: conftest.py; helpers: svc_support.py
+
+def repo_of(env, project, services):
+    """services: {name: port}. Writes <GITHUB>/<project>/.x-services.toml."""
+    body = "".join(f'[{n}]\ncmd = "true"\nport = {p}\n\n' for n, p in services.items())
+    return write(Path(env["GITHUB"]) / project, body)
+
+
+def start_session(env, repo):
+    tmux(env, "new-session", "-d", "-s", session_name(str(repo)), "-n", "claude", "sleep 600")
+
+
+def svc_window(env, repo, name, command):
+    support_svc_window(env, session_name(str(repo)), name, command)
+
+
+def listen_cmd(env, port):
+    """A service listening on <port> (svc_support.LISTENER, plain mode)."""
+    script = Path(env["GITHUB"]).parent / "listener.py"
+    script.write_text(LISTENER)
+    return f"{sys.executable} {script} {port} plain {script.parent}/{port}.pid -"
+
+
+def test_ls_lists_every_service_as_down_with_no_tmux_server(env):
+    # 3a.7
+    p1, p2, p3 = free_port(), free_port(), free_port()
+    repo_of(env, "bapix", {"storybook": p1, "metro": p2})
+    repo_of(env, "hub", {"api": p3})
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["bapix", "storybook", str(p1), "down"],
+                       ["bapix", "metro", str(p2), "down"],
+                       ["hub", "api", str(p3), "down"]]
+
+
+def test_ls_shows_up_for_an_alive_listening_window(env):
+    # 3a.8
+    port = free_port()
+    repo = repo_of(env, "hub", {"api": port})
+    start_session(env, repo)
+    svc_window(env, repo, "api", listen_cmd(env, port))
+    assert wait_for(lambda: port_open(port))
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["hub", "api", str(port), "up"]]
+
+
+def test_ls_shows_starting_for_an_alive_window_not_listening(env):
+    # 3a.8
+    port = free_port()
+    repo = repo_of(env, "hub", {"api": port})
+    start_session(env, repo)
+    svc_window(env, repo, "api", "sleep 600")
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["hub", "api", str(port), "starting"]]
+
+
+def test_ls_shows_crashed_for_a_dead_window(env):
+    # 3a.8
+    port = free_port()
+    repo = repo_of(env, "hub", {"api": port})
+    start_session(env, repo)
+    svc_window(env, repo, "api", "sh -c 'exit 1'")
+    target = f"{session_name(str(repo))}:svc:api"
+    assert wait_for(lambda: tmux(env, "display-message", "-p", "-t", target,
+                                 "#{pane_dead}").stdout.strip() == "1")
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["hub", "api", str(port), "crashed"]]
+
+
+def test_ls_shows_port_taken_with_the_pid_of_a_foreign_listener(env, held_port):
+    # 3a.9
+    port = held_port
+    repo_of(env, "hub", {"api": port})
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    (row,) = rows(r)
+    assert row[:4] == ["hub", "api", str(port), "port-taken"]
+    assert len(row) == 5
+    assert str(os.getpid()) in row[4].split()
+
+
+def test_ls_leaves_the_fifth_field_empty_when_ss_does_not_name_the_listener(env, held_port, tmp_path):
+    # Contract: "<command> <pid> from ss -ltnp when it names the process, empty
+    # otherwise" (another user's process, or ss missing): a fake ss naming none
+    bindir = tmp_path / "ss-bin"
+    bindir.mkdir()
+    (bindir / "ss").write_text("#!/bin/sh\nexit 0\n")
+    (bindir / "ss").chmod(0o755)
+    repo_of(env, "hub", {"api": held_port})
+    r = x_svc({**env, "PATH": f"{bindir}{os.pathsep}{env['PATH']}"}, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["hub", "api", str(held_port), "port-taken", ""]]
+
+
+def test_a_window_in_another_projects_session_does_not_count(env):
+    # 3a.10
+    port_a, port_b = free_port(), free_port()
+    repo_a = repo_of(env, "alpha", {"api": port_a})
+    repo_b = repo_of(env, "beta", {"api": port_b})
+    start_session(env, repo_a)
+    start_session(env, repo_b)
+    svc_window(env, repo_b, "api", listen_cmd(env, port_b))
+    assert wait_for(lambda: port_open(port_b))
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["alpha", "api", str(port_a), "down"],
+                       ["beta", "api", str(port_b), "up"]]
+
+
+def test_ls_with_a_project_lists_only_that_project(env):
+    # 3a.11
+    p1, p2 = free_port(), free_port()
+    repo_of(env, "bapix", {"metro": p1})
+    repo_of(env, "hub", {"api": p2})
+    r = x_svc(env, "ls", "hub")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["hub", "api", str(p2), "down"]]
+
+
+def test_ls_of_a_project_without_a_file_fails_on_stderr(env):
+    # 3a.11
+    repo_of(env, "hub", {"api": free_port()})
+    (Path(env["GITHUB"]) / "plain").mkdir()
+    r = x_svc(env, "ls", "plain")
+    assert r.returncode == 1
+    assert r.stdout == ""
+    assert r.stderr.strip() != ""
+
+
+def test_ls_with_an_invalid_file_lists_the_valid_services_and_fails(env):
+    # 3a.12
+    p1 = free_port()
+    repo = write(Path(env["GITHUB"]) / "hub",
+                 f'[good]\ncmd = "x"\nport = {p1}\n\n[bad]\ncmd = "x"\nport = 80\n\n[worse]\nport = 8000\n')
+    r = x_svc(env, "ls")
+    assert r.returncode == 1
+    assert rows(r) == [["hub", "good", str(p1), "down"]]
+    errs = [l for l in r.stderr.splitlines() if l.strip()]
+    assert len(errs) == 2
+    assert any("bad.port" in l for l in errs) and any("worse.cmd" in l for l in errs)
+    assert all(str(repo / ".x-services.toml") in l for l in errs)
+
+
+def test_ls_with_only_a_duplicate_port_warns_and_succeeds(env):
+    # 3a.12
+    port = free_port()
+    repo_of(env, "bapix", {"site": port})
+    repo_of(env, "hub", {"api": port})
+    r = x_svc(env, "ls")
+    assert r.returncode == 0, r.stderr
+    assert len(rows(r)) == 2
+    warns = [l for l in r.stderr.splitlines() if l.strip()]
+    assert len(warns) == 1
+    assert warns[0].startswith("warning: ")
+    assert str(port) in warns[0] and "bapix/site" in warns[0] and "hub/api" in warns[0]

@@ -286,5 +286,90 @@ def edits(directory, list_files, preview, toggle, scope, vimdiff):
         edits_cmd.browse(directory)
 
 
+@cli.group(invoke_without_command=True)
+@click.pass_context
+def svc(ctx):
+    """A project's dev services (.x-services.toml), up or down in tmux.
+
+    \b
+    With no subcommand, the popup (fzf), the current directory's project first.
+    Keys: enter = open if up, start otherwise · ctrl-u = start · ctrl-d = stop
+      ctrl-l = jump to its svc: window · ctrl-/ = preview
+    """
+    if ctx.invoked_subcommand is None:
+        import os
+        from x.commands.svc import popup
+        popup.pick(os.getcwd())
+
+
+# called back by fzf from the popup
+@svc.command("entries", hidden=True)
+@click.option("--current")
+def svc_entries(current):
+    import os
+    from x.commands.svc import popup
+    print("\n".join(popup.entries(current, os.environ.get("X_SVC_INFO"))))
+
+
+@svc.command("preview", hidden=True)
+@click.argument("project")
+@click.argument("name")
+def svc_preview(project, name):
+    from x.commands.svc import popup
+    popup.preview(project, name)
+
+
+@svc.command("act", hidden=True)
+@click.argument("action", type=click.Choice(["enter", "up", "down"]))
+@click.argument("project")
+@click.argument("name")
+def svc_act(action, project, name):
+    from x.commands.svc import popup
+    sys.exit(popup.act(action, project, name))
+
+
+@svc.command("go", hidden=True)
+@click.argument("project")
+@click.argument("name")
+def svc_go(project, name):
+    from x.commands.svc import popup
+    sys.exit(popup.go(project, name))
+
+
+@svc.command("ls")
+@click.argument("project", required=False)
+def svc_ls(project):
+    """One line per service: project, name, port, state (tab-separated)."""
+    from x.commands import svc as svc_cmd
+    sys.exit(svc_cmd.ls(project))
+
+
+@svc.command("up")
+@click.argument("project")
+@click.argument("name")
+def svc_up(project, name):
+    """Start a service in its svc:<name> window, wait for its port."""
+    from x.commands.svc import control
+    sys.exit(control.up(project, name))
+
+
+@svc.command("down")
+@click.argument("project")
+@click.argument("name")
+def svc_down(project, name):
+    """Stop a service: C-c, then kill its window; never a kill by PID."""
+    from x.commands.svc import control
+    sys.exit(control.down(project, name))
+
+
+@svc.command("open")
+@click.argument("project")
+@click.argument("name")
+def svc_open(project, name):
+    """Open the link of a service that is up (xdg-open)."""
+    from x.commands.svc import control
+    sys.exit(control.open_link(project, name))
+
+
 def main():
     cli()
