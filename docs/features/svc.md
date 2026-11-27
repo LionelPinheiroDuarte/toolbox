@@ -121,6 +121,49 @@ The preview: command, directory, port, state and for how long, the last lines of
 | 5 | bapix `chore/x-services` | `storybook` (`scripts/storybook`, 6006), `site` (`npm start` in `site/`, 8080), `metro` (`npm run dev`, 8081) |
 | 6 | hub `chore/x-services` | `api` (8000), `dashboard` (8090), an `x svc` row in CLAUDE.md's *Commands*; merged with Hub's pending batch |
 
+### Slice 3 in sub-slices
+
+Slice 3 is built one sub-slice at a time (RED, GREEN, REFACTOR each), on the same `feat/svc` branch:
+
+| # | What | Tests |
+|---|------|-------|
+| 3a | The loader, `state()`, `x svc ls` (read-only) | loader and `state()` as tables of cases; `x svc ls` through the CLI against a real, isolated tmux server and real ports |
+| 3b | `x svc up`, `down`, `open` (decisions 8 and 12, the state table's actions) | through the CLI, same isolated tmux server |
+| 3c | The fzf popup, the « services » line and `kill` in `x claude projects`, the README | entries and preview as functions; the fzf keys by hand |
+
+## Contract (slice 3)
+
+Fixed before the first RED, so the tests and the code meet on the same names.
+
+- Package `x/commands/svc/`; the CLI group `svc` in `x/main.py` (imports the package when it runs, like the other commands).
+- `x.commands.svc.config.load(repo_dir) -> (services, errors)`: reads `<repo_dir>/.x-services.toml`; no file → `([], [])`. `services` is a list of `Service` in file order, `errors` a list of strings.
+- `Service` (a frozen dataclass): `project` (the repo directory's basename), `name`, `cmd`, `port` (int), `env` (dict of str, `{}` by default), `dir` (absolute, real path; the repo by default), `timeout` (int, 60 by default), `url` (str, `""` by default).
+- An error string: `<path of the file>: <service>.<field>: <reason>`, or `<path of the file>: <reason>` when the file itself is wrong (TOML syntax). One invalid field drops that service only; the file's other services are still returned.
+- `x.commands.svc.config.load_all(github_dir) -> (services, errors, warnings)`: every `<github_dir>/*/.x-services.toml`, projects in alphabetical order. A port declared by more than one service gives one warning naming the port and each `project/name`.
+- `x.commands.svc.state.state(window, port_open) -> str`: `window` is `None` (no `svc:` window), `"alive"` or `"dead"` (its pane's process); returns `"up"`, `"starting"`, `"crashed"`, `"port-taken"` or `"down"` (the state table).
+- tmux: the session of a project is `x.commands.claude.projects.session_name(repo_dir)`; a service's window is named `svc:<name>`. The code calls plain `tmux`, so tests isolate it with their own `TMUX_TMPDIR` (and `TMUX` unset), not with a flag in the code.
+- The port check is a TCP connect to `127.0.0.1:<port>`, 0.5 s at most.
+- `x svc ls [project]`: stdout, one line per service, fields separated by one tab: `<project>\t<name>\t<port>\t<state>`, with `<state>` one of the five words above; for `port-taken`, a fifth field `<command> <pid>` from `ss -ltnp` when it names the process, empty otherwise. Errors and warnings go to stderr, one per line, warnings prefixed `warning: `. Exit 0, or 1 when there is an error or the named project has no `.x-services.toml`.
+
+## Acceptance checklist
+
+### 3a: loader, `state()`, `x svc ls`
+
+| # | Behaviour |
+|---|-----------|
+| 3a.1 | A file with every key gives a `Service` with those values; `env`, `dir`, `timeout`, `url` left out give `{}`, the repo, 60, `""` |
+| 3a.2 | A repo without `.x-services.toml` gives no service and no error |
+| 3a.3 | Each of these gives one error naming the file, the service and the field, and drops only that service: missing `cmd`; missing `port`; `cmd` not a string; `port` not an integer (a bool and a string count as not an integer); `port` 1023 or 65536 (1024 and 65535 pass); an unknown key; `env` not a table, or a value in it not a string; `timeout` 0, negative or not an integer; `url` not starting with `/`; `dir` absolute, or going out of the repo with `..`, or a symlink pointing out of it; a section name not matching `^[a-z0-9-]{1,32}$` |
+| 3a.4 | A TOML syntax error gives one error naming the file, and no service from it |
+| 3a.5 | `load_all` reads every repo's file, projects in alphabetical order, services in file order; the same port in two repos (or twice in one) gives one warning naming the port and both services, and both are still returned |
+| 3a.6 | `state()` follows the state table: no window + port closed → `down`; no window + port open → `port-taken`; alive + open → `up`; alive + closed → `starting`; dead + closed → `crashed`; dead + open → `port-taken` |
+| 3a.7 | `x svc ls` with no tmux server running and no port open lists every service as `down`, exit 0 |
+| 3a.8 | `x svc ls` with a `svc:<name>` window in the project's session whose process is alive and listening → `up`; alive and not listening → `starting`; dead (`remain-on-exit on`) → `crashed` |
+| 3a.9 | `x svc ls` with the port held by a process outside tmux → `port-taken`, and the fifth field holds that process's PID |
+| 3a.10 | A `svc:<name>` window in another project's session does not count for this project's service of the same name |
+| 3a.11 | `x svc ls <project>` lists only that project; a project with no file → a message on stderr, exit 1 |
+| 3a.12 | `x svc ls` with an invalid file: the valid services are listed, each error on stderr, exit 1; with only a duplicate port: the warning on stderr, exit 0 |
+
 ## Out of scope for v1
 
 - Dependencies between services (`requires`): the dashboard already fails loudly without the API.
