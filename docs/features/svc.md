@@ -145,6 +145,14 @@ Fixed before the first RED, so the tests and the code meet on the same names.
 - The port check is a TCP connect to `127.0.0.1:<port>`, 0.5 s at most.
 - `x svc ls [project]`: stdout, one line per service, fields separated by one tab: `<project>\t<name>\t<port>\t<state>`, with `<state>` one of the five words above; for `port-taken`, a fifth field `<command> <pid>` from `ss -ltnp` when it names the process, empty otherwise. Errors and warnings go to stderr, one per line, warnings prefixed `warning: `. Exit 0, or 1 when there is an error or the named project has no `.x-services.toml`.
 
+### 3b: `up`, `down`, `open`
+
+- `x svc up|down|open <project> <name>`. An unknown project, a project with no file, an unknown service, or a service the file declares but with an error: one line on stderr, exit 1, nothing started or stopped.
+- `up` starts the service in a `svc:<name>` window of session `session_name(<repo>)`, with `-c <dir>`, the service's `env` set in the window (`new-window -e`), `remain-on-exit on` on that window, and `cmd` run by the shell. No session: one is created, detached, with the `@claude_project` option set to the repo directory and the `svc:` window as its only window. No tmux server: the session creation starts one.
+- `up` then waits for the port, at most `timeout` seconds; on success one line on stdout, `<project>/<name> up http://localhost:<port><url>`, exit 0. Past the timeout: one line on stderr naming the service and saying it is still starting, exit 1, the window left running.
+- `down`: `C-c` to the pane, up to 5 s for the port to close; then `kill-window`, up to 5 s again. Port closed: one line on stdout, `<project>/<name> down`, exit 0. Still open: one line on stderr naming the port and the listener's PID (from `ss`), exit 1. Never a signal sent to a PID.
+- `open` runs `xdg-open http://localhost:<port><url>` when the service is `up`; otherwise one line on stderr with its state, exit 1, nothing opened.
+
 ## Acceptance checklist
 
 ### 3a: loader, `state()`, `x svc ls`
@@ -163,6 +171,24 @@ Fixed before the first RED, so the tests and the code meet on the same names.
 | 3a.10 | A `svc:<name>` window in another project's session does not count for this project's service of the same name |
 | 3a.11 | `x svc ls <project>` lists only that project; a project with no file → a message on stderr, exit 1 |
 | 3a.12 | `x svc ls` with an invalid file: the valid services are listed, each error on stderr, exit 1; with only a duplicate port: the warning on stderr, exit 0 |
+
+### 3b: `up`, `down`, `open`
+
+| # | Behaviour |
+|---|-----------|
+| 3b.1 | `up` on a `down` service whose project has a session: a `svc:<name>` window appears in that session, the command runs in `dir` with `env` set, `up` exits 0 once the port listens and prints the `up` line with the link (`url` appended); `ls` then shows `up` |
+| 3b.2 | `up` with no tmux server, or no session for the project: a detached session named after the project, `@claude_project` set to the repo directory, whose only window is `svc:<name>`; the service comes up |
+| 3b.3 | `up` on a service that is already `up`: no second window, exit 0, the `up` line |
+| 3b.4 | `up` on a `crashed` service: the command reruns in the same window (still one `svc:<name>` window), and the service comes up |
+| 3b.5 | `up` on a service whose port is held outside our window (`port-taken`): refused, stderr names the port and the listener's PID, exit 1, no window created, the listener still alive |
+| 3b.6 | `up` on a service that never listens, with `timeout = 1`: exit 1 after about a second with one stderr line; the window still runs; `ls` shows `starting` |
+| 3b.7 | `down` on an `up` service that stops on `C-c`: exit 0, the `down` line, the window gone, the port closed; when it was the session's last window, the session is gone too |
+| 3b.8 | `down` on a service that ignores `SIGINT` but not `SIGHUP`: the window is killed, the port closed, exit 0 |
+| 3b.9 | `down` on a service that ignores both: exit 1, stderr names the port and the listener's PID; the test cleans up the process itself |
+| 3b.10 | `down` on a `crashed` service: the window is closed, exit 0. On a `down` service: nothing, exit 0 |
+| 3b.11 | `down` on a `port-taken` service: refused, exit 1, the listener still alive |
+| 3b.12 | `open` on an `up` service runs `xdg-open` once with `http://localhost:<port><url>`; on a `down` service: exit 1, `xdg-open` not run |
+| 3b.13 | `up`, `down`, `open` on an unknown project, an unknown service, or a service with an error in the file: exit 1, one line on stderr, no window created |
 
 ## Out of scope for v1
 
