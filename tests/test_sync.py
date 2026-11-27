@@ -170,6 +170,11 @@ def sources(tmp_path, monkeypatch, store):
     (store / ".gpg-id").write_text("key")
     (store / "work").mkdir()
     (store / "work" / "mail.gpg").write_text("cipher")
+    # what must never leave: a git folder, a stray file
+    (store / ".git").mkdir()
+    (store / ".git" / "config").write_text("")
+    (store / ".git" / "packed.gpg").write_text("")
+    (store / "notes.txt").write_text("")
 
     journal = tmp_path / "journal"
     journal.mkdir()
@@ -205,8 +210,20 @@ def test_sync_pass_without_a_store_uploads_nothing_and_says_so(tmp_path, monkeyp
 
     assert result.exit_code == 0, result.output
     assert nextcloud.puts == []
-    assert "no" in result.output.lower() and "store" in result.output.lower()
-    assert "found" in result.output.lower()
+    assert "No pass store found" in result.output
+
+
+def test_sync_pass_never_sends_gpg_private_keys(store, nextcloud):
+    # Decision 4: the private key never goes to Nextcloud, even from a store
+    # that holds a GnuPG private-keys folder (a store set up inside ~/.gnupg)
+    (store / "github.gpg").write_text("cipher")
+    (store / "private-keys-v1.d").mkdir()
+    (store / "private-keys-v1.d" / "0123ABCD.key").write_text("secret")
+
+    result = CliRunner().invoke(cli, ["sync", "--pass"])
+
+    assert result.exit_code == 0, result.output
+    assert nextcloud.puts == ["backups/pass/github.gpg"]
 
 
 def test_sync_pass_uploads_the_store_and_only_it(sources, nextcloud):
