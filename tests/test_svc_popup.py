@@ -228,6 +228,65 @@ def test_act_down_stops_the_service(repo, env):
     assert not port_open(repo.port)
 
 
+def test_act_up_starts_a_down_service(repo, env):
+    # Contract 3c: act up runs up
+    repo.declare()
+
+    r = x(env, "svc", "act", "up", "hub", "api")
+
+    assert r.returncode == 0, r.stderr
+    assert "svc:api" in repo.windows()
+    assert port_open(repo.port)
+
+
+# --- go (Contract 3c) ------------------------------------------------------
+
+@pytest.fixture
+def client(env):
+    """A tmux client attached to an "other" session, through `script` for
+    its pty; yields a function giving the client's session:window."""
+    subprocess.run(["tmux", "new-session", "-d", "-s", "other", "sleep 600"], env=env, check=True)
+    proc = subprocess.Popen(["script", "-qfc", "tmux attach -t other", "/dev/null"], env=env,
+                            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL)
+
+    def where():
+        r = subprocess.run(["tmux", "list-clients", "-F", "#{session_name}:#{window_name}"],
+                           env=env, capture_output=True, text=True)
+        return r.stdout.strip()
+
+    assert wait_for(lambda: where() == "other:sleep" or where().startswith("other:"))
+    yield where
+    proc.kill()
+    proc.wait()
+
+
+def socket_of(env):
+    """$TMUX as a pane of the isolated server would see it."""
+    return f"{env['TMUX_TMPDIR']}/tmux-{os.getuid()}/default,0,0"
+
+
+def test_go_switches_the_client_to_the_services_window(repo, env, client):
+    repo.declare()
+    assert x(env, "svc", "up", "hub", "api").returncode == 0
+
+    r = x({**env, "TMUX": socket_of(env)}, "svc", "go", "hub", "api")
+
+    assert r.returncode == 0, r.stderr
+    assert wait_for(lambda: client() == f"{repo.session}:svc:api")
+
+
+def test_go_on_a_service_without_a_window_fails_and_creates_nothing(repo, env):
+    repo.declare()
+
+    r = x(env, "svc", "go", "hub", "api")
+
+    assert r.returncode == 1
+    assert "svc:api" in r.stdout + r.stderr
+    assert subprocess.run(["tmux", "list-sessions"], env=env,
+                          capture_output=True).returncode != 0  # no server, so nothing made
+
+
 # --- x claude projects (3c.8 - 3c.10) --------------------------------------
 
 def git_init(path):
