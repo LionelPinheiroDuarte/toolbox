@@ -180,6 +180,21 @@ def test_preview_shows_command_directory_port_state_link_and_the_last_output(rep
     assert "hello-from-svc" in text
 
 
+def test_preview_shows_the_age_of_a_started_service_and_none_for_a_down_one(repo, env):
+    # 3c.6 (Contract: the state and its age)
+    other = free_port()
+    repo.declare("api")
+    repo.declare("idle", port=other)
+    assert x(env, "svc", "up", "hub", "api").returncode == 0
+
+    started = plain(x(env, "svc", "preview", "hub", "api").stdout)
+    idle = plain(x(env, "svc", "preview", "hub", "idle").stdout)
+
+    assert "< 1 min" in started
+    # no age in any of popup.ago's forms ("< 1 min", "4 min", "2 h", "hier", "3 j"…)
+    assert not re.search(r"< 1 min|\b\d+ (min|h|j|sem|mois|ans?)\b|\bhier\b", idle)
+
+
 def test_preview_of_a_down_service_has_no_link(repo, env):
     # 3c.6
     repo.declare(cmd="sh run-it.sh")
