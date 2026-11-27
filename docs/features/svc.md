@@ -213,7 +213,7 @@ Fixed before the first RED, so the tests and the code meet on the same names.
 | 3c.8 | `x claude projects preview` of a session with `svc:` windows: a `services` line naming each one, `✗` after a dead one; none of them in its window list; no `services` line without `svc:` windows |
 | 3c.9 | `x claude projects kill <name>`: a service that ignores `SIGHUP` but stops on `C-c` is stopped (port closed), and the session is gone |
 | 3c.10 | `x claude projects open <dir>` on a session made by `x svc up` (only `svc:` windows): the session gets its `claude` and `shell` windows, the `svc:` window keeps running |
-| 3c.11 | [manual] In the popup: `enter`, `ctrl-u` (waits for the port, a spinner), `ctrl-d`, `ctrl-l`, `ctrl-/`; a failed `up` leaves its message until a key; the list reloads after each action |
+| 3c.11 | [manual] ✓ 2026-11-27 (user, on Hub's `api` and `dashboard`): In the popup: `enter`, `ctrl-u` (waits for the port, a spinner), `ctrl-d`, `ctrl-l`, `ctrl-/`; a failed `up` leaves its message until a key; the list reloads after each action |
 | 3c.12 | [manual] `x claude projects`: a project's age is not bumped by a `svc:` window's output (Metro logging) |
 
 ## Out of scope for v1
