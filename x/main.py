@@ -286,5 +286,19 @@ def edits(directory, list_files, preview, toggle, scope, vimdiff):
         edits_cmd.browse(directory)
 
 
+@cli.group()
+def svc():
+    """A project's dev services (.x-services.toml), up or down in tmux."""
+    pass
+
+
+@svc.command("ls")
+@click.argument("project", required=False)
+def svc_ls(project):
+    """One line per service: project, name, port, state (tab-separated)."""
+    from x.commands import svc as svc_cmd
+    sys.exit(svc_cmd.ls(project))
+
+
 def main():
     cli()
