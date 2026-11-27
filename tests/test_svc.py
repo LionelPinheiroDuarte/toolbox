@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from svc_support import LISTENER, free_port, port_open, rows, tmux, wait_for, x_svc
+from svc_support import svc_window as support_svc_window
 from x.commands.claude.projects import session_name
 
 
@@ -211,11 +212,10 @@ def repo_of(env, project, services):
 
 def start_session(env, repo):
     tmux(env, "new-session", "-d", "-s", session_name(str(repo)), "-n", "claude", "sleep 600")
-    tmux(env, "set-option", "-g", "remain-on-exit", "on")
 
 
 def svc_window(env, repo, name, command):
-    tmux(env, "new-window", "-d", "-t", session_name(str(repo)) + ":", "-n", f"svc:{name}", command)
+    support_svc_window(env, session_name(str(repo)), name, command)
 
 
 def listen_cmd(env, port):
@@ -284,6 +284,19 @@ def test_ls_shows_port_taken_with_the_pid_of_a_foreign_listener(env, held_port):
     assert row[:4] == ["hub", "api", str(port), "port-taken"]
     assert len(row) == 5
     assert str(os.getpid()) in row[4].split()
+
+
+def test_ls_leaves_the_fifth_field_empty_when_ss_does_not_name_the_listener(env, held_port, tmp_path):
+    # Contract: "<command> <pid> from ss -ltnp when it names the process, empty
+    # otherwise" (another user's process, or ss missing): a fake ss naming none
+    bindir = tmp_path / "ss-bin"
+    bindir.mkdir()
+    (bindir / "ss").write_text("#!/bin/sh\nexit 0\n")
+    (bindir / "ss").chmod(0o755)
+    repo_of(env, "hub", {"api": held_port})
+    r = x_svc({**env, "PATH": f"{bindir}{os.pathsep}{env['PATH']}"}, "ls")
+    assert r.returncode == 0, r.stderr
+    assert rows(r) == [["hub", "api", str(held_port), "port-taken", ""]]
 
 
 def test_a_window_in_another_projects_session_does_not_count(env):

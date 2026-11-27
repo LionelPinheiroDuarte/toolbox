@@ -57,6 +57,17 @@ def port_open(port):
         return False
 
 
+def svc_window(env, session, name, command):
+    """A `svc:<name>` window running <command>, made the way `x svc up` makes
+    one: remain-on-exit on that window only (set before the command runs, so
+    a command that exits at once still leaves it), never globally, which
+    would hide a code path that forgets it."""
+    wid = tmux(env, "new-window", "-d", "-P", "-F", "#{window_id}", "-t", session + ":",
+               "-n", f"svc:{name}", "sleep 600").stdout.strip()
+    tmux(env, "set-option", "-w", "-t", wid, "remain-on-exit", "on")
+    tmux(env, "respawn-pane", "-k", "-t", wid, command)
+
+
 def rows(result):
     """`x svc ls`'s lines, split on tabs."""
     return [line.split("\t") for line in result.stdout.splitlines() if line]
@@ -133,10 +144,9 @@ class Repo:
         """A project session as `x claude projects` makes it (claude window, mark)."""
         tmux(self.env, "new-session", "-d", "-s", self.session, "-n", "claude", "sleep 600")
         tmux(self.env, "set-option", "-t", self.session, "@claude_project", str(self.path))
-        tmux(self.env, "set-option", "-g", "remain-on-exit", "on")
 
     def svc_window(self, name, command):
-        tmux(self.env, "new-window", "-d", "-t", self.session + ":", "-n", f"svc:{name}", command)
+        svc_window(self.env, self.session, name, command)
 
     def dead(self, name):
         target = f"{self.session}:svc:{name}"

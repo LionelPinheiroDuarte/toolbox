@@ -91,6 +91,8 @@ def test_up_that_never_listens_fails_after_its_timeout_and_leaves_the_window(rep
     r = x_svc(env, "up", "hub", "api")
     elapsed = time.time() - start
     assert r.returncode == 1
+    # wall clock around timeout = 1: waited it out, then gave up (the upper
+    # bound is loose on purpose, for a loaded machine)
     assert 0.9 <= elapsed < 8
     assert r.stdout == ""
     assert len(r.stderr.strip().splitlines()) == 1
@@ -119,7 +121,6 @@ def test_down_on_the_last_window_of_the_session_closes_the_session(repo, env):
     # 3b.7
     repo.declare()
     tmux(env, "new-session", "-d", "-s", repo.session, "-n", "svc:api", repo.listener_cmd())
-    tmux(env, "set-option", "-g", "remain-on-exit", "on")
     assert wait_for(lambda: port_open(repo.port))
     r = x_svc(env, "down", "hub", "api")
     assert r.returncode == 0, r.stderr
@@ -219,11 +220,9 @@ def test_open_on_a_service_that_is_down_fails_and_opens_nothing(repo, env, xdg):
 @pytest.mark.parametrize("case", ["unknown-project", "no-file", "unknown-service", "invalid-service"])
 def test_a_bad_target_fails_on_one_stderr_line_and_touches_nothing(repo, env, verb, case):
     # 3b.13
-    if case == "no-file":
-        pass
-    elif case == "invalid-service":
+    if case == "invalid-service":
         (repo.path / ".x-services.toml").write_text('[api]\ncmd = "sleep 600"\n')  # no port
-    else:
+    elif case != "no-file":
         repo.declare()
     project, name = {"unknown-project": ("nope", "api"), "no-file": ("hub", "api"),
                      "unknown-service": ("hub", "nope"), "invalid-service": ("hub", "api")}[case]
@@ -231,4 +230,5 @@ def test_a_bad_target_fails_on_one_stderr_line_and_touches_nothing(repo, env, ve
     assert r.returncode == 1
     assert r.stdout == ""
     assert len(r.stderr.strip().splitlines()) == 1
-    assert tmux_run(env, "list-sessions").returncode != 0  # no tmux server, so no window
+    # the test starts with no tmux server: none afterwards means no window made
+    assert tmux_run(env, "list-sessions").returncode != 0
