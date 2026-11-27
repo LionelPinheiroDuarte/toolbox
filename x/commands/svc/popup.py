@@ -132,7 +132,8 @@ def go(project, name):
     w = None if error else window_of(s, windows())
     if not w:
         print(error or f"{project}/{name} has no {PREFIX}{name} window")
-        wait_key()
+        if sys.stdout.isatty():  # in the popup; never block a script on /dev/tty
+            wait_key()
         return 1
     verb = "switch-client" if os.environ.get("TMUX") else "attach"
     os.execvp("tmux", ["tmux", verb, "-t", w.id])
