@@ -300,5 +300,32 @@ def svc_ls(project):
     sys.exit(svc_cmd.ls(project))
 
 
+@svc.command("up")
+@click.argument("project")
+@click.argument("name")
+def svc_up(project, name):
+    """Start a service in its svc:<name> window, wait for its port."""
+    from x.commands.svc import control
+    sys.exit(control.up(project, name))
+
+
+@svc.command("down")
+@click.argument("project")
+@click.argument("name")
+def svc_down(project, name):
+    """Stop a service: C-c, then kill its window; never a kill by PID."""
+    from x.commands.svc import control
+    sys.exit(control.down(project, name))
+
+
+@svc.command("open")
+@click.argument("project")
+@click.argument("name")
+def svc_open(project, name):
+    """Open the link of a service that is up (xdg-open)."""
+    from x.commands.svc import control
+    sys.exit(control.open_link(project, name))
+
+
 def main():
     cli()
