@@ -153,6 +153,15 @@ Fixed before the first RED, so the tests and the code meet on the same names.
 - `down`: `C-c` to the pane, up to 5 s for the port to close; then `kill-window`, up to 5 s again. Port closed: one line on stdout, `<project>/<name> down`, exit 0. Still open: one line on stderr naming the port and the listener's PID (from `ss`), exit 1. Never a signal sent to a PID.
 - `open` runs `xdg-open http://localhost:<port><url>` when the service is `up`; otherwise one line on stderr with its state, exit 1, nothing opened.
 
+### 3c: the popup, `x claude projects`, the README
+
+- `x svc` with no subcommand opens the popup. fzf calls back hidden subcommands: `x svc entries [--current <path>]`, `x svc preview <project> <name>`, `x svc act <enter|up|down> <project> <name>`, `x svc go <project> <name>`.
+- `entries`: the fzf input lines, following `x/utils/popup.py`'s convention, `<header>\t<row>\t<project>\t<name>\t<state>`. A project's header line is `<project>\t\t\t\t`. An error or warning line is `\t<text>\t\t\t`, so it can't be selected. Colours are ANSI, and tests compare text with the colours removed (`popup.plain`).
+- A service row shows, in this order: the mark (`●` up, `◐` starting, `✗` crashed, `○` port-taken, a blank for down), the name, `:<port>`, and the state word (`up`, `starting`, `crashed`, `port taken (<command> <pid>)`, or `down`). For `up`, `starting` and `crashed`, it also shows the age since `x svc up` started the window (`popup.ago`).
+- `act enter`: `open` when the service is up, otherwise `up`. `act up` and `act down` run `up` and `down`. When the action fails, its message stays on screen until a key is pressed. `go` switches the client to the `svc:<name>` window, creating nothing.
+- `preview`: the command, the directory (`~` for `$HOME`), the port, the state and its age, the link when up, and the last lines of the pane when there is a window.
+- `x claude projects`: its preview gets a `services` line naming each `svc:` window of the session, with `✗` after a dead one, and its window list no longer shows the `svc:` windows. `kill <name>` first sends `C-c` to every `svc:` window of the session and waits up to 5 s for their ports, then kills the session. Opening a project whose session has no `claude` window (one made by `x svc up`) adds the `claude` and `shell` windows.
+
 ## Acceptance checklist
 
 ### 3a: loader, `state()`, `x svc ls`
@@ -189,6 +198,23 @@ Fixed before the first RED, so the tests and the code meet on the same names.
 | 3b.11 | `down` on a `port-taken` service: refused, exit 1, the listener still alive |
 | 3b.12 | `open` on an `up` service runs `xdg-open` once with `http://localhost:<port><url>`; on a `down` service: exit 1, `xdg-open` not run |
 | 3b.13 | `up`, `down`, `open` on an unknown project, an unknown service, or a service with an error in the file: exit 1, one line on stderr, no window created |
+
+### 3c: the popup, `x claude projects`, the README
+
+| # | Behaviour |
+|---|-----------|
+| 3c.1 | `x svc entries`: one header line per project with a file, then one line per service in file order; each row shows the mark, the name, `:<port>` and the state word of its state (`ls`'s five states), and its key fields hold the project, the name and the state word as `ls` prints it |
+| 3c.2 | A service started with `x svc up` shows an age (`< 1 min` right after); a `down` service shows none |
+| 3c.3 | A `port-taken` row shows the listener's command and PID |
+| 3c.4 | Order: with `--current` a path inside a repo (the repo or a subdirectory), that project comes first; then the projects with a service that is not `down`; then the others, alphabetically |
+| 3c.5 | Errors and warnings from the files: one line each, above the projects, with an empty key; no file in any repo: one line naming `.x-services.toml`, with an empty key |
+| 3c.6 | `x svc preview <project> <name>`: the command, the directory, the port and the state; for an `up` service the link; with a window, the last line the service printed |
+| 3c.7 | `x svc act enter` on a `down` service starts it (as `up`); on an `up` service runs `xdg-open` with its link; `act down` stops it |
+| 3c.8 | `x claude projects preview` of a session with `svc:` windows: a `services` line naming each one, `✗` after a dead one; none of them in its window list; no `services` line without `svc:` windows |
+| 3c.9 | `x claude projects kill <name>`: a service that ignores `SIGHUP` but stops on `C-c` is stopped (port closed), and the session is gone |
+| 3c.10 | `x claude projects open <dir>` on a session made by `x svc up` (only `svc:` windows): the session gets its `claude` and `shell` windows, the `svc:` window keeps running |
+| 3c.11 | [manual] In the popup: `enter`, `ctrl-u` (waits for the port, a spinner), `ctrl-d`, `ctrl-l`, `ctrl-/`; a failed `up` leaves its message until a key; the list reloads after each action |
+| 3c.12 | [manual] `x claude projects`: a project's age is not bumped by a `svc:` window's output (Metro logging) |
 
 ## Out of scope for v1
 
