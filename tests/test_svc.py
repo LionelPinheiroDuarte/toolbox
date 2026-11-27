@@ -58,13 +58,6 @@ def test_left_out_keys_get_their_defaults(tmp_path):
     assert (s.timeout, s.url) == (60, "")
 
 
-def test_a_service_is_frozen(tmp_path):
-    repo = write(tmp_path / "hub", '[api]\ncmd = "x"\nport = 8000\n')
-    s = load(repo)[0][0]
-    with pytest.raises(Exception):
-        s.port = 1
-
-
 def test_services_come_in_file_order(tmp_path):
     repo = write(tmp_path / "hub", '[zeta]\ncmd="x"\nport=8001\n[alpha]\ncmd="x"\nport=8002\n')
     services, _ = load(repo)

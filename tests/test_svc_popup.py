@@ -175,7 +175,7 @@ def test_preview_shows_command_directory_port_state_link_and_the_last_output(rep
     assert "sh run-it.sh" in text
     assert os.path.realpath(repo.path) in text
     assert str(repo.port) in text
-    assert re.search(r"\bup\b", text)
+    assert re.search(r"\bup\b", text.splitlines()[0])  # the state, on the first line
     assert f"http://localhost:{repo.port}/docs" in text
     assert "hello-from-svc" in text
 
@@ -205,7 +205,7 @@ def test_preview_of_a_down_service_has_no_link(repo, env):
     text = plain(r.stdout)
     assert "sh run-it.sh" in text
     assert str(repo.port) in text
-    assert "down" in text
+    assert re.search(r"\bdown\b", text.splitlines()[0])  # the state, on the first line
     assert "http://" not in text
 
 
