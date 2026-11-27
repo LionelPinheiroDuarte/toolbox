@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="https://github.com/LionelPinheiroDuarte/toolbox.git"
-MIN_PYTHON_MINOR=8
+MIN_PYTHON_MINOR=11
 
 # ── Colors ────────────────────────────────────────────────────────────────────
 GREEN='\033[0;32m'

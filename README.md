@@ -21,7 +21,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.11+
 - pip
 - `batcat` (for `x notes`), `fzf` >= 0.66 (for `x notes --browse`, `x claude`) and `gio` (for `x notes --browse`)
 - `gh` CLI (for `x repos clone`)
@@ -39,7 +39,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 curl -sSL https://raw.githubusercontent.com/LionelPinheiroDuarte/toolbox/main/install.sh | bash
 ```
 
-The script checks for Python 3.8+, installs pipx if needed, and prints a setup summary with required env variables.
+The script checks for Python 3.11+, installs pipx if needed, and prints a setup summary with required env variables.
 
 ### Per-command setup
 
