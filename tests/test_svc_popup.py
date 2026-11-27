@@ -33,8 +33,14 @@ def env(tmp_path):
     tmpdir = tempfile.mkdtemp(prefix="xsvc", dir="/tmp")
     github = tmp_path / "github"
     github.mkdir()
+    # opening a project starts `claude` in its window: never the real one here
+    bindir = tmp_path / "fake-bin"
+    bindir.mkdir()
+    (bindir / "claude").write_text("#!/bin/sh\nexec sleep 600\n")
+    (bindir / "claude").chmod(0o755)
     e = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}
-    e.update(TMUX_TMPDIR=tmpdir, GITHUB=str(github), XDG_STATE_HOME=str(tmp_path / "state"))
+    e.update(TMUX_TMPDIR=tmpdir, GITHUB=str(github), XDG_STATE_HOME=str(tmp_path / "state"),
+             PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}")
     yield e
     subprocess.run(["tmux", "kill-server"], env=e, capture_output=True)
     shutil.rmtree(tmpdir, ignore_errors=True)
