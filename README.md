@@ -15,7 +15,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 | [`x tests`](x/commands/tests/README.md) | Test runs (Jest, pytest, Maestro, Playwright), mine and Claude's, on a live timeline in a tmux popup: start, end, results, failed tests |
 | [`x svc`](x/commands/svc/README.md) | A project's dev servers (Storybook, Metro, an API…), declared in its `.x-services.toml`: see which run, start, stop or open them, from a tmux popup or the CLI |
 | [`x keys`](x/commands/keys/README.md) | List my tmux shortcuts, read from the `bind -N` notes in `~/.tmux.conf` |
-| [`x sync`](x/commands/sync/README.md) | Sync Claude memory, skills, journal notes and CV project to Nextcloud |
+| [`x sync`](x/commands/sync/README.md) | Sync Claude memory, skills, journal notes, CV project and the `pass` store to Nextcloud |
 | `x setup` | Clone dotfiles and run the full Ansible playbook (`--short` for user-level only) |
 
 ---

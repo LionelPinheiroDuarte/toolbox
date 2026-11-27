@@ -18,12 +18,15 @@ CV_DIR = os.path.expanduser("~/documents/cv")
 CV_AGENTS_DIR = os.path.join(_CLAUDE_DIR, "agents")
 CV_AGENT_NAMES = ["cv-generator.md", "ats-advisor.md"]
 SKILLS_DIR = os.path.join(_CLAUDE_DIR, "skills")
+# pass's store; its files are GPG-encrypted, the private key is never synced
+PASS_DIR = os.environ.get("PASSWORD_STORE_DIR") or os.path.join(_HOME, ".password-store")
 
 REMOTE_CLAUDE = "backups/claude-memory"
 REMOTE_JOURNAL = "backups/journal"
 REMOTE_CV = "backups/cv"
 REMOTE_CV_AGENTS = "backups/cv/agents"
 REMOTE_SKILLS = "backups/skills"
+REMOTE_PASS = "backups/pass"
 
 
 def _get_credentials():
@@ -117,6 +120,52 @@ def _skills_files():
     return files
 
 
+def _pass_files():
+    """(local_path, remote_subdir) pairs for every entry (*.gpg) and .gpg-id
+    of the pass store, nested folders kept; a .git folder or any other file
+    is left out."""
+    files = []
+    if not os.path.isdir(PASS_DIR):
+        return files
+    for root, dirs, filenames in os.walk(PASS_DIR):
+        dirs[:] = sorted(d for d in dirs if d != ".git")
+        rel_dir = os.path.relpath(root, PASS_DIR)
+        remote_dir = REMOTE_PASS if rel_dir == "." else f"{REMOTE_PASS}/{rel_dir}"
+        for f in sorted(filenames):
+            if f.endswith(".gpg") or f == ".gpg-id":
+                files.append((os.path.join(root, f), remote_dir))
+    return files
+
+
+def _makedirs_private(path):
+    """<path> and its missing parents, each created 0700 (the umask aside)."""
+    missing = []
+    while not os.path.isdir(path):
+        missing.append(path)
+        path = os.path.dirname(path)
+    for d in reversed(missing):
+        os.mkdir(d, 0o700)
+        os.chmod(d, 0o700)
+
+
+def _restore_pass_file(base_url, auth, remote_dir, filename, local_path):
+    """One store file: never over an existing entry (a newer secret replaced
+    by an older copy would be a silent loss); folders 0700, files 0600."""
+    shown = os.path.relpath(local_path, PASS_DIR)
+    if os.path.exists(local_path):
+        print(info(f"  {shown} kept (exists locally)"))
+        return False
+    r = requests.get(f"{base_url}/{remote_dir}/{filename}", auth=auth)
+    r.raise_for_status()
+    _makedirs_private(os.path.dirname(local_path))
+    fd = os.open(local_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        os.fchmod(f.fileno(), 0o600)
+        f.write(r.content)
+    print(success(f"  {shown}"))
+    return True
+
+
 def _list_remote_files(base_url, auth, remote_dir):
     url = f"{base_url}/{remote_dir}/"
     r = requests.request(
@@ -192,16 +241,17 @@ def _download(base_url, auth, remote_dir, filename, local_path):
     print(success(f"  {filename}"))
 
 
-def restore(claude=False, journal=False, cv=False, skills=False):
+def restore(claude=False, journal=False, cv=False, skills=False, pass_store=False):
     creds = _get_credentials()
     base_url = _webdav_base(creds["url"], creds["user"])
     auth = (creds["user"], creds["password"])
 
-    all_sources = not (claude or journal or cv or skills)
+    all_sources = not (claude or journal or cv or skills or pass_store)
     restore_claude = claude or all_sources
     restore_journal = journal or all_sources
     restore_cv = cv or all_sources
     restore_skills = skills or all_sources
+    restore_pass = pass_store or all_sources
 
     total = 0
 
@@ -260,6 +310,17 @@ def restore(claude=False, journal=False, cv=False, skills=False):
             _download(base_url, auth, remote_dir, filename, local_path)
             total += 1
 
+    if restore_pass:
+        print(info("Pass store:"))
+        try:
+            entries = _list_remote_tree(base_url, auth, REMOTE_PASS)
+        except requests.HTTPError as e:
+            print(error(f"  Failed to list remote files: {e}"))
+            entries = []
+        for filename, remote_dir in entries:
+            local_path = _local_path(REMOTE_PASS, PASS_DIR, remote_dir, filename)
+            total += _restore_pass_file(base_url, auth, remote_dir, filename, local_path)
+
     print(success(f"\n{total} file(s) restored from Nextcloud."))
 
 
@@ -273,16 +334,17 @@ def configure():
     print(success("Credentials saved."))
 
 
-def run(claude=False, journal=False, cv=False, skills=False):
+def run(claude=False, journal=False, cv=False, skills=False, pass_store=False):
     creds = _get_credentials()
     base_url = _webdav_base(creds["url"], creds["user"])
     auth = (creds["user"], creds["password"])
 
-    all_sources = not (claude or journal or cv or skills)
+    all_sources = not (claude or journal or cv or skills or pass_store)
     sync_claude = claude or all_sources
     sync_journal = journal or all_sources
     sync_cv = cv or all_sources
     sync_skills = skills or all_sources
+    sync_pass = pass_store or all_sources
 
     total = 0
 
@@ -328,6 +390,14 @@ def run(claude=False, journal=False, cv=False, skills=False):
         files = _skills_files()
         if not files:
             print(error("  No skills found."))
+        else:
+            total += _upload_all(base_url, auth, files)
+
+    if sync_pass:
+        print(info("Pass store:"))
+        files = _pass_files()
+        if not files:
+            print(error(f"  No pass store found ({PASS_DIR})."))
         else:
             total += _upload_all(base_url, auth, files)
 
