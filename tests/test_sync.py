@@ -170,6 +170,11 @@ def sources(tmp_path, monkeypatch, store):
     (store / ".gpg-id").write_text("key")
     (store / "work").mkdir()
     (store / "work" / "mail.gpg").write_text("cipher")
+    # what must never leave: a git folder, a stray file
+    (store / ".git").mkdir()
+    (store / ".git" / "config").write_text("")
+    (store / ".git" / "packed.gpg").write_text("")
+    (store / "notes.txt").write_text("")
 
     journal = tmp_path / "journal"
     journal.mkdir()
