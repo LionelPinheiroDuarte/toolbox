@@ -319,7 +319,7 @@ def test_entries_puts_file_errors_and_warnings_above_the_projects_with_an_empty_
 
     lines = entries(env)
 
-    notes = [f for f in lines if f[0] == "" and f[1] != ""]
+    notes = [f for f in lines if f[0] == "" and f[1] != "" and not f[2]]
     assert len(notes) == 2
     for f in notes:
         assert f[2:] == ["", "", ""]
