@@ -1,15 +1,11 @@
 """x svc: the loader, state() and `x svc ls` (brief: docs/features/svc.md, slice 3a)."""
 import os
-import shutil
-import socket
-import subprocess
 import sys
-import tempfile
-import time
 from pathlib import Path
 
 import pytest
 
+from svc_support import LISTENER, free_port, port_open, rows, tmux, wait_for, x_svc
 from x.commands.claude.projects import session_name
 
 
@@ -24,14 +20,6 @@ def write(repo, text):
 def load(repo):
     from x.commands.svc import config
     return config.load(str(repo))
-
-
-def free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
 
 
 # --- loader (3a.1 - 3a.4) --------------------------------------------------
@@ -213,30 +201,7 @@ def test_state_follows_the_state_table(window, port_open, expected):
 
 # --- x svc ls, through the CLI (3a.7 - 3a.12) ------------------------------
 
-@pytest.fixture
-def env(tmp_path):
-    """An isolated tmux server (its own TMUX_TMPDIR) and a fake $GITHUB."""
-    if not shutil.which("tmux"):
-        pytest.fail("tmux is not installed: the svc tests need it")
-    tmpdir = tempfile.mkdtemp(prefix="xsvc", dir="/tmp")
-    github = tmp_path / "github"
-    github.mkdir()
-    e = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}
-    e.update(TMUX_TMPDIR=tmpdir, GITHUB=str(github))
-    yield e
-    subprocess.run(["tmux", "kill-server"], env=e, capture_output=True)
-    shutil.rmtree(tmpdir, ignore_errors=True)
-
-
-def tmux(env, *args):
-    return subprocess.run(["tmux", *args], env=env, capture_output=True, text=True, check=True)
-
-
-def x_svc(env, *args):
-    code = "from x.main import cli; cli()"
-    return subprocess.run([sys.executable, "-c", code, "svc", *args], env=env,
-                          capture_output=True, text=True, timeout=30)
-
+# fixtures env, held_port: conftest.py; helpers: svc_support.py
 
 def repo_of(env, project, services):
     """services: {name: port}. Writes <GITHUB>/<project>/.x-services.toml."""
@@ -253,29 +218,11 @@ def svc_window(env, repo, name, command):
     tmux(env, "new-window", "-d", "-t", session_name(str(repo)) + ":", "-n", f"svc:{name}", command)
 
 
-LISTENER = ("import socket,time;s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);"
-            "s.bind(('127.0.0.1',{port}));s.listen();time.sleep(600)")
-
-
-def wait_for(predicate, seconds=5):
-    end = time.time() + seconds
-    while time.time() < end:
-        if predicate():
-            return True
-        time.sleep(0.05)
-    return False
-
-
-def port_open(port):
-    try:
-        socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
-        return True
-    except OSError:
-        return False
-
-
-def rows(result):
-    return [line.split("\t") for line in result.stdout.splitlines() if line]
+def listen_cmd(env, port):
+    """A service listening on <port> (svc_support.LISTENER, plain mode)."""
+    script = Path(env["GITHUB"]).parent / "listener.py"
+    script.write_text(LISTENER)
+    return f"{sys.executable} {script} {port} plain {script.parent}/{port}.pid -"
 
 
 def test_ls_lists_every_service_as_down_with_no_tmux_server(env):
@@ -295,7 +242,7 @@ def test_ls_shows_up_for_an_alive_listening_window(env):
     port = free_port()
     repo = repo_of(env, "hub", {"api": port})
     start_session(env, repo)
-    svc_window(env, repo, "api", f"python3 -c \"{LISTENER.format(port=port)}\"")
+    svc_window(env, repo, "api", listen_cmd(env, port))
     assert wait_for(lambda: port_open(port))
     r = x_svc(env, "ls")
     assert r.returncode == 0, r.stderr
@@ -327,17 +274,11 @@ def test_ls_shows_crashed_for_a_dead_window(env):
     assert rows(r) == [["hub", "api", str(port), "crashed"]]
 
 
-def test_ls_shows_port_taken_with_the_pid_of_a_foreign_listener(env):
+def test_ls_shows_port_taken_with_the_pid_of_a_foreign_listener(env, held_port):
     # 3a.9
-    held = socket.socket()
-    held.bind(("127.0.0.1", 0))
-    held.listen()
-    port = held.getsockname()[1]
-    try:
-        repo_of(env, "hub", {"api": port})
-        r = x_svc(env, "ls")
-    finally:
-        held.close()
+    port = held_port
+    repo_of(env, "hub", {"api": port})
+    r = x_svc(env, "ls")
     assert r.returncode == 0, r.stderr
     (row,) = rows(r)
     assert row[:4] == ["hub", "api", str(port), "port-taken"]
@@ -352,7 +293,7 @@ def test_a_window_in_another_projects_session_does_not_count(env):
     repo_b = repo_of(env, "beta", {"api": port_b})
     start_session(env, repo_a)
     start_session(env, repo_b)
-    svc_window(env, repo_b, "api", f"python3 -c \"{LISTENER.format(port=port_b)}\"")
+    svc_window(env, repo_b, "api", listen_cmd(env, port_b))
     assert wait_for(lambda: port_open(port_b))
     r = x_svc(env, "ls")
     assert r.returncode == 0, r.stderr

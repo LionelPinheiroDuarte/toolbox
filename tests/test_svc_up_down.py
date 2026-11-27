@@ -1,158 +1,13 @@
 """x svc up, down, open (brief: docs/features/svc.md, slice 3b)."""
-import json
 import os
-import shutil
-import signal
-import socket
-import subprocess
-import sys
-import tempfile
 import time
-from pathlib import Path
 
 import pytest
 
-from x.commands.claude.projects import session_name
+from svc_support import port_open, rows, tmux, tmux_run, wait_for, x_svc
 
 
-# --- helpers ---------------------------------------------------------------
-
-@pytest.fixture
-def env(tmp_path):
-    """An isolated tmux server (its own TMUX_TMPDIR) and a fake $GITHUB."""
-    if not shutil.which("tmux"):
-        pytest.fail("tmux is not installed: the svc tests need it")
-    tmpdir = tempfile.mkdtemp(prefix="xsvc", dir="/tmp")
-    github = tmp_path / "github"
-    github.mkdir()
-    e = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE")}
-    e.update(TMUX_TMPDIR=tmpdir, GITHUB=str(github))
-    yield e
-    subprocess.run(["tmux", "kill-server"], env=e, capture_output=True)
-    shutil.rmtree(tmpdir, ignore_errors=True)
-
-
-def tmux_run(env, *args):
-    return subprocess.run(["tmux", *args], env=env, capture_output=True, text=True)
-
-
-def tmux(env, *args):
-    return subprocess.run(["tmux", *args], env=env, capture_output=True, text=True, check=True)
-
-
-def x_svc(env, *args):
-    code = "from x.main import cli; cli()"
-    return subprocess.run([sys.executable, "-c", code, "svc", *args], env=env,
-                          capture_output=True, text=True, timeout=60)
-
-
-def free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
-
-
-def wait_for(predicate, seconds=5):
-    end = time.time() + seconds
-    while time.time() < end:
-        if predicate():
-            return True
-        time.sleep(0.05)
-    return False
-
-
-def port_open(port):
-    try:
-        socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
-        return True
-    except OSError:
-        return False
-
-
-def rows(result):
-    return [line.split("\t") for line in result.stdout.splitlines() if line]
-
-
-LISTENER = """\
-import os, signal, socket, sys, time
-port, mode, pidfile, record = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
-open(pidfile, "w").write(str(os.getpid()))
-if record != "-":
-    open(record, "w").write(os.getcwd() + "\\n" + os.environ.get("SVC_MARK", "") + "\\n")
-if mode in ("ignore-int", "ignore-both"):
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
-if mode == "ignore-both":
-    signal.signal(signal.SIGHUP, signal.SIG_IGN)
-s = socket.socket()
-s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-s.bind(("127.0.0.1", port))
-s.listen()
-while True:
-    time.sleep(0.1)
-"""
-
-
-class Repo:
-    """A project under $GITHUB with a python listener as its `api` service."""
-
-    def __init__(self, env, tmp_path, project="hub"):
-        self.env = env
-        self.path = Path(env["GITHUB"]) / project
-        self.path.mkdir(parents=True, exist_ok=True)
-        self.project = project
-        self.script = tmp_path / "listener.py"
-        self.script.write_text(LISTENER)
-        self.pidfile = tmp_path / "listener.pid"
-        self.record = tmp_path / "record.txt"
-        self.port = free_port()
-        self.session = session_name(str(self.path))
-
-    def listener_cmd(self, mode="plain", record=False):
-        return " ".join([sys.executable, str(self.script), str(self.port), mode,
-                         str(self.pidfile), str(self.record) if record else "-"])
-
-    def declare(self, name="api", cmd=None, extra="", port=None):
-        cmd = cmd if cmd is not None else self.listener_cmd()
-        port = port if port is not None else self.port
-        with open(self.path / ".x-services.toml", "a") as f:
-            f.write(f"[{name}]\ncmd = {json.dumps(cmd)}\nport = {port}\n{extra}\n")
-
-    def pid(self):
-        assert wait_for(lambda: self.pidfile.exists() and self.pidfile.read_text())
-        return int(self.pidfile.read_text())
-
-    def windows(self):
-        r = tmux_run(self.env, "list-windows", "-t", f"={self.session}", "-F", "#{window_name}")
-        return r.stdout.split() if r.returncode == 0 else []
-
-    def has_session(self):
-        return tmux_run(self.env, "has-session", "-t", f"={self.session}").returncode == 0
-
-    def start_session(self):
-        tmux(self.env, "new-session", "-d", "-s", self.session, "-n", "claude", "sleep 600")
-        tmux(self.env, "set-option", "-g", "remain-on-exit", "on")
-
-    def svc_window(self, name, command):
-        tmux(self.env, "new-window", "-d", "-t", self.session + ":", "-n", f"svc:{name}", command)
-
-    def dead(self, name):
-        target = f"{self.session}:svc:{name}"
-        return wait_for(lambda: tmux_run(self.env, "display-message", "-p", "-t", target,
-                                         "#{pane_dead}").stdout.strip() == "1")
-
-
-@pytest.fixture
-def repo(env, tmp_path):
-    r = Repo(env, tmp_path)
-    yield r
-    # a service may ignore every signal: never leave it behind
-    if r.pidfile.exists() and r.pidfile.read_text().strip():
-        try:
-            os.kill(int(r.pidfile.read_text()), signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+# fixtures env, repo, xdg, held_port: conftest.py; helpers: svc_support.py
 
 
 # --- up (3b.1 - 3b.6) ------------------------------------------------------
@@ -217,22 +72,16 @@ def test_up_on_a_crashed_service_reruns_it_in_the_same_window(repo, env):
     assert rows(x_svc(env, "ls")) == [["hub", "api", str(repo.port), "up"]]
 
 
-def test_up_refuses_a_port_held_by_another_process(repo, env):
+def test_up_refuses_a_port_held_by_another_process(repo, env, held_port):
     # 3b.5
-    held = socket.socket()
-    held.bind(("127.0.0.1", 0))
-    held.listen()
-    port = held.getsockname()[1]
-    try:
-        repo.declare(port=port)
-        r = x_svc(env, "up", "hub", "api")
-        assert r.returncode == 1
-        assert str(port) in r.stderr
-        assert str(os.getpid()) in r.stderr
-        assert repo.windows() == []
-        assert port_open(port)
-    finally:
-        held.close()
+    port = held_port
+    repo.declare(port=port)
+    r = x_svc(env, "up", "hub", "api")
+    assert r.returncode == 1
+    assert str(port) in r.stderr
+    assert str(os.getpid()) in r.stderr
+    assert repo.windows() == []
+    assert port_open(port)
 
 
 def test_up_that_never_listens_fails_after_its_timeout_and_leaves_the_window(repo, env):
@@ -326,37 +175,18 @@ def test_down_on_a_service_that_is_down_does_nothing(repo, env):
     assert not repo.has_session()
 
 
-def test_down_refuses_a_port_held_by_another_process(repo, env):
+def test_down_refuses_a_port_held_by_another_process(repo, env, held_port):
     # 3b.11
-    held = socket.socket()
-    held.bind(("127.0.0.1", 0))
-    held.listen()
-    port = held.getsockname()[1]
-    try:
-        repo.declare(port=port)
-        r = x_svc(env, "down", "hub", "api")
-        assert r.returncode == 1
-        assert r.stderr.strip() != ""
-        assert r.stdout == ""
-        assert port_open(port)
-    finally:
-        held.close()
+    port = held_port
+    repo.declare(port=port)
+    r = x_svc(env, "down", "hub", "api")
+    assert r.returncode == 1
+    assert r.stderr.strip() != ""
+    assert r.stdout == ""
+    assert port_open(port)
 
 
 # --- open (3b.12) ----------------------------------------------------------
-
-@pytest.fixture
-def xdg(env, tmp_path):
-    """A fake xdg-open first on PATH, recording one argument per line."""
-    bindir = tmp_path / "bin"
-    bindir.mkdir()
-    log = tmp_path / "xdg.log"
-    script = bindir / "xdg-open"
-    script.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" >> {log}\n")
-    script.chmod(0o755)
-    env["PATH"] = f"{bindir}{os.pathsep}{env['PATH']}"
-    return log
-
 
 def test_open_runs_xdg_open_with_the_link_of_an_up_service(repo, env, xdg):
     # 3b.12
@@ -377,6 +207,8 @@ def test_open_on_a_service_that_is_down_fails_and_opens_nothing(repo, env, xdg):
     assert r.returncode == 1
     assert "down" in r.stderr
     assert len(r.stderr.strip().splitlines()) == 1
+    # a negative check, so a bounded wait: an xdg-open spawned later than
+    # 0.3 s would be missed (open refuses before spawning anything, though)
     time.sleep(0.3)
     assert not xdg.exists()
 
