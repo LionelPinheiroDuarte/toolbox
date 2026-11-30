@@ -1,6 +1,6 @@
 # claude
 
-**What it does:** Two tmux popups around Claude Code. `x claude projects` keeps one tmux session per project with Claude running in it, and shows where Claude is working or has answered. `x claude edits` lists the files Claude recently wrote, shows its diff and opens them in Vim. Bound to `prefix+g` and `prefix+e` / `prefix+E` in my [dotfiles](https://github.com/LionelPinheiroDuarte/dotfiles).
+**What it does:** Two tmux popups around Claude Code. `x claude projects` keeps one tmux session per project with Claude running in it, and shows where Claude is working, waiting on you or has answered. `x claude edits` lists the files Claude recently wrote, shows its diff and opens them in Vim. Bound to `prefix+g` and `prefix+e` / `prefix+E` in my [dotfiles](https://github.com/LionelPinheiroDuarte/dotfiles).
 
 Both were Bash scripts in my [agents](https://github.com/LionelPinheiroDuarte/agents) repo (`tools/claude-projects`, `tools/claude-edits`). They now live here, where they share the toolbox's Python and its tests.
 
@@ -15,7 +15,7 @@ x claude projects new <name>          create $GITHUB/<name> (git init) and open 
 x claude projects save                remember the open project sessions
 x claude projects restore             reopen every saved project
 x claude projects kill <name>         close a project session
-x claude projects state <state>       running|done|none, called by Claude Code hooks
+x claude projects state <state>       waiting|running|done|none, called by Claude Code hooks
 ```
 
 In the popup:
@@ -34,6 +34,7 @@ The list has up to five groups (*sessions ouvertes*, *autres sessions tmux*, *à
 
 | Mark | Meaning | Age |
 |------|---------|-----|
+| `?` | Claude is asking you something (a question, a permission prompt), listed first | since the question |
 | `⟳` | Claude is working | since the prompt was sent |
 | `✓` | Claude has answered | since the answer |
 | `●` | Open | since the session's last activity |
@@ -51,10 +52,12 @@ The preview is a card: Claude's state and for how long, the path, branch, ahead/
 | Hook | State | Mark |
 |------|-------|------|
 | `UserPromptSubmit` | `running` | `⟳` |
+| `PreToolUse` on `AskUserQuestion`, `Notification` on `permission_prompt` | `waiting` | `?` |
+| `PostToolUse` (any tool), when the state is not already `running` | `running` | `⟳` |
 | `Stop` | `done` | `✓` |
 | `SessionEnd` | `none` | — |
 
-`✓` is not set when you are already looking at the answer (session attached, Claude's window in front), and a tmux `client-session-changed` hook clears it once you switch to the session. `Stop` does not fire when Claude is interrupted with `Esc`, so `⟳` stays until the next prompt.
+A question or a permission prompt ends no turn, so without `waiting` the session would keep `⟳` while Claude waits on you; the first tool result after your answer sets `running` back. `?` and `✓` are not set when you are already looking (session attached, Claude's window in front), and a tmux `client-session-changed` hook clears them once you switch to the session. `Stop` does not fire when Claude is interrupted with `Esc`, so `⟳` stays until the next prompt.
 
 **Saved list.** `~/.local/state/claude/projects.tsv`, one `name<TAB>dir` line per project, rewritten when a project is opened or killed from here and by `save`. Not on tmux's `session-closed` hook: when the server dies every session closes, and the hook would empty the list right before `restore` needs it.
 
