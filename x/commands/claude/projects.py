@@ -10,8 +10,9 @@ directory), which is how they are told apart from other tmux sessions.
 
 Claude's state: hooks in dotfiles' settings.json call `state` from inside the
 pane where Claude runs, which sets @claude_state on its session (and
-@claude_state_at, when it changed). Running when a prompt is sent, done when
-Claude has answered, cleared when Claude exits or when you switch to the
+@claude_state_at, when it changed). Running when a prompt is sent, waiting
+while Claude asks you something (a question, a permission prompt), running
+again once you have answered, done when Claude has answered, cleared when Claude exits or when you switch to the
 session (the tmux hook in .tmux.conf). The status bar shows the same marks
 for the other sessions.
 
@@ -35,13 +36,15 @@ import tempfile
 import textwrap
 import time
 
-from x.utils.popup import (BG_GRN, BG_ORG, BLU, BOLD, DIM, GRN, HOME, KEY, OFF, ORG, PRP, RED,
-                           STATE_DIR, YLW, ago, fzf, github_dir, info_command, plain, plural,
+from x.utils.popup import (BG_GRN, BG_ORG, BG_YLW, BLU, BOLD, DIM, GRN, HOME, KEY, OFF, ORG, PRP,
+                           RED, STATE_DIR, YLW, ago, fzf, github_dir, info_command, plain, plural,
                            popup_fzf_opts, preview_columns, require_fzf, run, self_command,
                            tilde, tmux, write_info)
 
 SAVED = os.path.join(STATE_DIR, "projects.tsv")
-OPEN_KINDS = ("running", "done", "open")
+OPEN_KINDS = ("waiting", "running", "done", "open")
+# Claude busy or needing you: counted as active, marked in the list
+ACTIVE_KINDS = ("waiting", "running", "done")
 
 
 def session_name(d):
@@ -101,10 +104,10 @@ def set_state(state):
     if not pane:
         return
     try:
-        if state == "done" and run("tmux", "display-message", "-p", "-t", pane,
+        if state in ("done", "waiting") and run("tmux", "display-message", "-p", "-t", pane,
                                    "#{&&:#{session_attached},#{window_active}}") == "1":
             state = "none"
-        if state in ("running", "done"):
+        if state in ACTIVE_KINDS:
             # the age shown in the popup counts from the last change of state
             if run("tmux", "show-options", "-qv", "-t", pane, "@claude_state") != state:
                 tmux("set-option", "-t", pane, "@claude_state_at", str(int(time.time())))
@@ -254,7 +257,7 @@ def repo_head(d):
 
 # --- the list --------------------------------------------------------------
 
-GROUPS = {"running": "SESSIONS OUVERTES", "done": "SESSIONS OUVERTES", "open": "SESSIONS OUVERTES",
+GROUPS = {"waiting": "SESSIONS OUVERTES", "running": "SESSIONS OUVERTES", "done": "SESSIONS OUVERTES", "open": "SESSIONS OUVERTES",
           "other": "AUTRES SESSIONS TMUX", "saved": "À RESTAURER", "home": "SANS PROJET"}
 
 
@@ -293,12 +296,12 @@ def projects():
         if r["kind"] != "other":
             seen.add(r["dir"])
 
-    # open sessions, Claude working or answered first
-    rank = {"running": 0, "done": 1}
+    # open sessions, Claude waiting on you first, then working, then answered
+    rank = {"waiting": 0, "running": 1, "done": 2}
     opened = [f for f in _sessions("#{@claude_state}|#{@claude_state_at}|#{session_activity}"
                                    "|#{session_name}|#{@claude_project}", 5) if f[4]]
     quiet = _activity_without_services()
-    for st, at, act, s, d in sorted(opened, key=lambda f: rank.get(f[0], 2)):
+    for st, at, act, s, d in sorted(opened, key=lambda f: rank.get(f[0], 3)):
         add(st or "open", s, d, at or quiet.get(s, act))
 
     # other tmux sessions (no @claude_project), most recently used first.
@@ -329,6 +332,7 @@ def projects():
 
 
 MARKS = {
+    "waiting": (f"{YLW}?{OFF}", BOLD, OFF),
     "running": (f"{ORG}⟳{OFF}", ORG, OFF), "done": (f"{GRN}✓{OFF}", BOLD, OFF),
     "open": (f"{BLU}●{OFF}", DIM, OFF), "saved": (f"{PRP}↺{OFF}", "", ""),
     "home": (f"{DIM}◇{OFF}", "", ""), "other": (f"{DIM}○{OFF}", DIM, OFF), "repo": (" ", "", ""),
@@ -352,7 +356,7 @@ def entries(info_path=None):
             group, headers = g, headers + 1
             lines.append(f"{DIM}{g}{OFF}\t\t\t\t")
         mark, before, after = MARKS[r["kind"]]
-        if r["kind"] in ("running", "done"):
+        if r["kind"] in ACTIVE_KINDS:
             counts["active"] += 1
         elif r["kind"] in ("open", "saved"):
             counts[r["kind"]] += 1
@@ -448,7 +452,9 @@ def preview(d, name, kind):
         services = " · ".join(w[5:] + (f" {RED}✗{OFF}" if w[0] == "1" else "")
                               for w in names if w[1:].startswith("svc:"))
         age = f" · {ago(at)}" if at else ""
-        if state == "running":
+        if state == "waiting":
+            badge = f"{BG_YLW} ? attend ta réponse{age} {OFF}"
+        elif state == "running":
             badge = f"{BG_ORG} ⟳ travaille{age} {OFF}"
         elif state == "done":
             badge = f"{BG_GRN} ✓ a répondu{age} {OFF}"
@@ -514,7 +520,7 @@ def pick():
     os.environ["X_CLAUDE_PROJECTS_INFO"] = info_path  # for ctrl-x's reload
     footer = (f"{KEY} ⏎ {OFF} ouvrir   {KEY} ^X {OFF} fermer   {KEY} ^N {OFF} nouveau\n"
               f"{KEY} ^R {OFF} tout restaurer   {KEY} ^S {OFF} shell   {KEY} ^/ {OFF} aperçu\n"
-              f"{ORG}⟳{OFF} travaille  {GRN}✓{OFF} a répondu  {BLU}●{OFF} ouvert  "
+              f"{YLW}?{OFF} attend  {ORG}⟳{OFF} travaille  {GRN}✓{OFF} a répondu  {BLU}●{OFF} ouvert  "
               f"{PRP}↺{OFF} sauvegardé  {DIM}○{OFF} autre session")
     try:
         # --expect: the first output line is "ctrl-s" (go to the shell

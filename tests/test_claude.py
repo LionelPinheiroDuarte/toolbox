@@ -106,6 +106,34 @@ def test_set_state_is_a_noop_outside_tmux(monkeypatch):
     projects.set_state("running")
 
 
+def _fake_tmux(monkeypatch, looking):
+    """set_state against a fake tmux: the pane is in front or not, and
+    every set-option is recorded."""
+    monkeypatch.setenv("TMUX_PANE", "%1")
+    calls = []
+    monkeypatch.setattr(projects, "run", lambda *a: ("1" if looking else "0")
+                        if a[1] == "display-message" else "")
+    monkeypatch.setattr(projects, "tmux", lambda *a: calls.append(a))
+    return calls
+
+
+def test_waiting_marks_the_session(monkeypatch):
+    calls = _fake_tmux(monkeypatch, looking=False)
+    projects.set_state("waiting")
+    assert ("set-option", "-t", "%1", "@claude_state", "waiting") in calls
+
+
+def test_waiting_is_not_marked_when_you_are_looking(monkeypatch):
+    calls = _fake_tmux(monkeypatch, looking=True)
+    projects.set_state("waiting")
+    assert ("set-option", "-t", "%1", "-u", "@claude_state") in calls
+
+
+def test_waiting_is_an_open_active_kind():
+    assert projects.MARKS["waiting"][0].endswith("?" + projects.OFF)
+    assert "waiting" in projects.OPEN_KINDS and "waiting" in projects.ACTIVE_KINDS
+
+
 # --- edits -----------------------------------------------------------------
 
 @pytest.fixture

@@ -231,7 +231,7 @@ def projects_kill(name):
 
 
 @projects.command("state")
-@click.argument("state", type=click.Choice(["running", "done", "none"]))
+@click.argument("state", type=click.Choice(["waiting", "running", "done", "none"]))
 def projects_state(state):
     """Claude's state on this pane's session, from Claude Code hooks."""
     from x.commands.claude import projects as projects_cmd
