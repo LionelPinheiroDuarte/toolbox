@@ -14,6 +14,7 @@ A personal CLI toolkit built in Python. All commands live under a single entry p
 | [`x claude`](x/commands/claude/README.md) | tmux popups around Claude Code: one session per project (`projects`), the files it edited and its diff (`edits`) |
 | [`x tests`](x/commands/tests/README.md) | Test runs (Jest, pytest, Maestro, Playwright), mine and Claude's, on a live timeline in a tmux popup: start, end, results, failed tests |
 | [`x svc`](x/commands/svc/README.md) | A project's dev servers (Storybook, Metro, an API…), declared in its `.x-services.toml`: see which run, start, stop or open them, from a tmux popup or the CLI |
+| `x hub build` | Hub's owner dashboard: starts Hub's local API with `x svc up hub api` when it is down, then runs `npm --prefix dashboard run build` in the repo and returns its exit code |
 | [`x keys`](x/commands/keys/README.md) | List my tmux shortcuts, read from the `bind -N` notes in `~/.tmux.conf` |
 | [`x sync`](x/commands/sync/README.md) | Sync Claude memory, skills, journal notes, CV project and the `pass` store to Nextcloud |
 | `x setup` | Clone dotfiles and run the full Ansible playbook (`--short` for user-level only) |
@@ -100,6 +101,8 @@ toolbox/
 │   │   │   ├── control.py     # x svc up / down / open
 │   │   │   ├── popup.py       # the popup (fzf)
 │   │   │   └── README.md
+│   │   ├── hub/
+│   │   │   └── __init__.py    # x hub build
 │   │   ├── sync/
 │   │   │   ├── __init__.py
 │   │   │   └── README.md
