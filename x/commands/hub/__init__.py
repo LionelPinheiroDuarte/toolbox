@@ -25,4 +25,5 @@ def build():
     code = control.up(PROJECT, API)
     if code:
         return code
+    sys.stdout.flush()  # the API line before npm's output, also on a pipe
     return subprocess.run(BUILD, cwd=repo).returncode

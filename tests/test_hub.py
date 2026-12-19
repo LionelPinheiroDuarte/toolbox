@@ -74,3 +74,15 @@ def test_build_without_a_hub_repo_fails_loud(env, tmp_path):
     assert r.returncode == 1
     assert "hub" in r.stderr and "not found" in r.stderr
     assert not log.exists()
+
+
+def test_build_prints_the_api_line_before_the_builds_output(repo, env, tmp_path):
+    # stdout is a pipe here, as under Claude Code's `!`: block-buffered
+    repo.declare()
+    log = fake_npm(env, tmp_path, repo.port)
+    script = tmp_path / "npm-bin" / "npm"
+    script.write_text(script.read_text().replace("sys.exit(", 'print("BUILD OUTPUT", flush=True)\nsys.exit('))
+    r = x(env, "hub", "build")
+    assert r.returncode == 0, r.stderr
+    assert log.exists()
+    assert r.stdout.splitlines() == [f"hub/api up http://localhost:{repo.port}", "BUILD OUTPUT"]
