@@ -374,5 +374,17 @@ def svc_open(project, name):
     sys.exit(control.open_link(project, name))
 
 
+@cli.group()
+def hub():
+    """Hub (my personal API) tasks."""
+
+
+@hub.command("build")
+def hub_build():
+    """Start Hub's local API if it is down, then build the dashboard."""
+    from x.commands import hub as hub_cmd
+    sys.exit(hub_cmd.build())
+
+
 def main():
     cli()
